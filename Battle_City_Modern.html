@@ -2,6 +2,8 @@
 <html lang="th">
 <head>
 <meta charset="UTF-8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Battle City 90s</title>
 <meta name="claude:search" content="เกมรถถังแนว Battle City มี 100 ด่าน ไอเทม และเสียง 8 บิต บังคับรถถังป้องกันฐานนกอินทรี เล่นด้วยคีย์บอร์ดหรือปุ่มสัมผัส">
@@ -179,12 +181,21 @@ body #pad{width:min(94vw,520px)}
   body #c{grid-area:c;width:min(100vh - 112px,100vw - 310px);width:min(100dvh - 112px,100vw - 310px)}
 }
 @media(hover:hover) and (pointer:fine){body #c{width:min(100vw - 24px,100vh - 120px,900px);width:min(100vw - 24px,100dvh - 120px,900px)}body #pad{display:none}}
+/* โหมดเต็มจอ: ล็อกหน้าไม่ให้เลื่อน */
+html,body{overscroll-behavior:none}
+#garage{overscroll-behavior:contain;touch-action:pan-y}
+html.full{overflow:hidden;height:100%;padding:0;background:#05070f}
+html.full body{position:fixed;inset:0;min-height:0;overflow:hidden;touch-action:none;padding:calc(4px + env(safe-area-inset-top,0px)) calc(4px + env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) calc(4px + env(safe-area-inset-left,0px))}
+@media not all and (orientation:landscape) and (pointer:coarse){
+  html.full body #c{flex:1 1 0;min-height:0;width:100%;height:auto;aspect-ratio:auto;object-fit:contain;background:none;box-shadow:none;border-radius:0}
+  html.full body #hud,html.full body #menu,html.full body #pad{flex:none}
+}
 </style>
 </head>
 <body>
 <h1>Battle City 90s</h1>
 <p id="hud"></p>
-<p id="menu"><button id="cont"><b>▶️</b>เล่นต่อ</button> <button id="pause"><b>⏸️</b>พัก</button> <button id="hire"></button> <button id="sbtn"><b>🛒</b>ร้านค้า</button> <button id="wbtn">📦 โกดัง</button> <button id="gbtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V9l9-5 9 5v12M7 21v-8h10v8M7 17h10"/></svg> อู่รถ</button> <button id="set"><b>⚙️</b>ตั้งค่า</button></p>
+<p id="menu"><button id="cont"><b>▶️</b>เล่นต่อ</button> <button id="pause"><b>⏸️</b>พัก</button> <button id="hire"></button> <button id="sbtn"><b>🛒</b>ร้านค้า</button> <button id="wbtn">📦 โกดัง</button> <button id="gbtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V9l9-5 9 5v12M7 21v-8h10v8M7 17h10"/></svg> อู่รถ</button> <button id="full"><b>⛶</b><span>เต็มจอ</span></button> <button id="set"><b>⚙️</b>ตั้งค่า</button></p>
 <canvas id="c" width="1040" height="1040"></canvas>
 <div id="shop"></div>
 <div id="pad">
@@ -813,6 +824,25 @@ $('snd').onclick=e=>{sound=!sound;e.target.textContent='เสียง: '+(soun
 if(typeof CanvasRenderingContext2D!='undefined'&&!CanvasRenderingContext2D.prototype.roundRect)CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h){this.rect(x,y,w,h)};
 addEventListener('contextmenu',e=>{if(e.target.tagName!='INPUT')e.preventDefault()});
 addEventListener('visibilitychange',()=>{if(document.hidden&&state=='play'){state='pause';held={}}});
+// โหมดเต็มจอ (iPhone ที่ไม่รองรับ Fullscreen API จะได้การล็อกการเลื่อนแทน)
+const root=document.documentElement;
+const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
+function setFull(on){
+  root.classList.toggle('full',on);
+  $('full').lastElementChild.textContent=on?'ออกเต็มจอ':'เต็มจอ';
+  if(on)scrollTo(0,0);
+}
+$('full').onclick=e=>{
+  e.currentTarget.blur();
+  const on=!root.classList.contains('full');
+  setFull(on);
+  const fn=on?root.requestFullscreen||root.webkitRequestFullscreen:fsEl()&&(document.exitFullscreen||document.webkitExitFullscreen);
+  if(fn)Promise.resolve(fn.call(on?root:document)).catch(()=>{});
+};
+for(const ev of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(ev,()=>{if(!fsEl())setFull(false)});
+for(const ev of ['touchmove','wheel','gesturestart'])document.addEventListener(ev,e=>{
+  if(root.classList.contains('full')&&!e.target.closest?.('#garage'))e.preventDefault();
+},{passive:false});
 requestAnimationFrame(loop);
 </script>
 </body>
