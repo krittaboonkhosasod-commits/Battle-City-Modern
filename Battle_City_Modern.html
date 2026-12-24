@@ -182,6 +182,11 @@ body #pad{width:min(94vw,520px)}
 }
 @media(hover:hover) and (pointer:fine){body #c{width:min(100vw - 24px,100vh - 120px,900px);width:min(100vw - 24px,100dvh - 120px,900px)}body #pad{display:none}}
 /* โหมดเต็มจอ: ล็อกหน้าไม่ให้เลื่อน */
+@media (pointer:coarse) and (min-width:700px) and (min-height:900px){
+  html.full body #joy{transform:scale(1.25);transform-origin:bottom left}
+  html.full body #pad #f{transform:scale(1.25);transform-origin:bottom right}
+  html.full body #pad{padding-top:34px}
+}
 html,body{overscroll-behavior:none}
 #garage{overscroll-behavior:contain;touch-action:pan-y}
 html.full{overflow:hidden;height:100%;padding:0;background:#05070f}
@@ -839,7 +844,10 @@ $('full').onclick=e=>{
   const fn=on?root.requestFullscreen||root.webkitRequestFullscreen:fsEl()&&(document.exitFullscreen||document.webkitExitFullscreen);
   if(fn)Promise.resolve(fn.call(on?root:document)).catch(()=>{});
 };
-for(const ev of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(ev,()=>{if(!fsEl())setFull(false)});
+for(const ev of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(ev,()=>{
+  // จอสัมผัส: การปัดลงอาจหลุดจากเต็มจอเอง จึงยังล็อกการเลื่อนไว้จนกว่าจะกดปุ่มออก
+  if(!fsEl()&&!matchMedia('(pointer:coarse)').matches)setFull(false);
+});
 for(const ev of ['touchmove','wheel','gesturestart'])document.addEventListener(ev,e=>{
   if(root.classList.contains('full')&&!e.target.closest?.('#garage'))e.preventDefault();
 },{passive:false});
