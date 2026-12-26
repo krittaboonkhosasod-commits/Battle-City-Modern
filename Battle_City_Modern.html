@@ -406,6 +406,45 @@ function bulletLook(s){
   const d=s.p2?s.dmg:1+up[3]+car().pw+(me.buff.power>0?3:0);
   return TIERS.find(t=>d>=t[0]).slice(1);
 }
+// หัวใจของฐาน มุมเดียวกับกล่องไม้และหิน: หน้าบนสูง 28 + ผนังหน้า 12 แล้วมีอัญมณีตั้งอยู่ด้านบน
+function drawCore(x,y,broken){
+  const t=(last||0)/1000,cx=x+20;
+  const poly=(c,...p)=>{g.fillStyle=c;g.beginPath();for(let i=0;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.closePath();g.fill()};
+  const oval=(ox,oy,a,b,c)=>{g.fillStyle=c;g.beginPath();g.ellipse(ox,oy,a,b,0,0,7);g.fill()};
+  g.save();g.lineJoin='round';
+  // แท่นบล็อกทอง
+  const C=broken?['#4b5563','#6b7280','#374151','#1f2937']:['#c98f12','#ffe27a','#8a5a06','#5c3703'];
+  poly(C[0],x,y,x+40,y,x+40,y+28,x,y+28);poly(C[2],x,y+28,x+40,y+28,x+40,y+40,x,y+40);
+  poly(C[1],x,y,x+40,y,x+35,y+4,x+5,y+4);poly(C[1],x,y,x+5,y+4,x+5,y+23,x,y+28);
+  poly(C[3],x+40,y,x+40,y+28,x+35,y+23,x+35,y+4);poly(C[2],x,y+28,x+5,y+23,x+35,y+23,x+40,y+28);
+  rr(x+6,y+31,28,6,C[3],2);for(const i of [11,20,29])oval(x+i,y+34,1.8,1.8,broken?'#111827':'#ef4444');
+  g.strokeStyle='#000c';g.lineWidth=2;g.strokeRect(x+1,y+1,38,38);
+  oval(cx,y+13,13,6.5,C[3]);oval(cx,y+12,10,4.5,'#1a1206'); // เบ้าวางอัญมณี
+  if(broken){
+    g.translate(0,-5);
+    poly('#94a3b8',cx-11,y+19,cx-6,y+7,cx-2,y+18);poly('#64748b',cx-6,y+7,cx-2,y+18,cx+1,y+15);
+    poly('#cbd5e1',cx+2,y+21,cx+9,y+11,cx+11,y+20);poly('#475569',cx+9,y+11,cx+11,y+20,cx+14,y+17);
+    for(let i=0;i<3;i++){const u=(t*.5+i/3)%1;g.globalAlpha=(1-u)*.55;oval(cx+Math.sin(i*2+t)*5,y+12-u*22,3+u*6,3+u*6,'#6b7280')}
+    g.restore();return}
+  // แท่งพลังงาน: ปลอกโลหะบน-ล่าง หลอดแก้ว แกนพลังงาน และวงแหวนหมุนรอบ
+  g.translate(0,-7); // ยกตัวแท่งขึ้นให้อยู่กลางแท่น (ตัวฐานอยู่ที่เดิม)
+  const pulse=.5+.5*Math.sin(t*5),top=y-13,bot=y+15;
+  const glow=g.createRadialGradient(cx,y+1,3,cx,y+1,30+pulse*4);glow.addColorStop(0,'#a5f3fcdd');glow.addColorStop(.5,'#22d3ee66');glow.addColorStop(1,'#22d3ee00');oval(cx,y+1,34,34,glow);
+  const ring=(i,front)=>{const ry=y-4+i*11+Math.sin(t*2+i*3)*2;g.strokeStyle=i?'#ffd23f':'#e0fbff';g.lineWidth=2;g.beginPath();g.ellipse(cx,ry,15,5,0,front?0:Math.PI,front?Math.PI:Math.PI*2);g.stroke();
+    const a=t*(i?-3:3);if((Math.sin(a)>0)==front)oval(cx+Math.cos(a)*15,ry+Math.sin(a)*5,2.2,2.2,'#fff')};
+  const collar=cy=>{oval(cx,cy+4,11,5,'#3b2606');rr(cx-11,cy,22,4,'#8a5a06',0);oval(cx,cy,11,5,'#ffe27a');oval(cx,cy,7,3,'#c98f12')};
+  collar(bot);ring(0,false);ring(1,false);
+  const tube=g.createLinearGradient(cx-8,0,cx+8,0);tube.addColorStop(0,'#0e7490');tube.addColorStop(.3,'#a5f3fc');tube.addColorStop(.5,'#ffffff');tube.addColorStop(.7,'#67e8f9');tube.addColorStop(1,'#0b5f78');
+  rr(cx-8,top+3,16,bot-top-3,tube,4);
+  // สายฟ้าวิ่งในแกน
+  g.strokeStyle='#fff';g.lineWidth=1.5;g.shadowColor='#22d3ee';g.shadowBlur=8;
+  for(let n=0;n<2;n++){g.beginPath();g.moveTo(cx,top+4);for(let i=1;i<6;i++)g.lineTo(cx+Math.sin(t*17+i*2.3+n*3)*5,top+4+i*(bot-top-4)/6);g.lineTo(cx,bot);g.stroke()}
+  g.shadowBlur=0;
+  collar(top);oval(cx,top-1,3.5+pulse,2+pulse*.6,'#fff');ring(0,true);ring(1,true);
+  // อนุภาคพลังงานลอยขึ้น
+  for(let i=0;i<5;i++){const u=(t*.6+i/5)%1;g.globalAlpha=1-u;oval(cx+Math.sin(i*2.4+t)*14,y+22-u*40,1.4,1.4,'#cffafe')}
+  g.restore();
+}
 function drawHelis(){
   for(const h of helis){
     g.save();g.translate(h.x+20,h.y+20);const face=(h.a??Math.PI/2)+Math.PI/2;g.save();g.rotate(face);
@@ -426,6 +465,15 @@ function emoji(k){
   if(!emo[k]){const c=emo[k]=document.createElement('canvas');c.width=c.height=64;const d=c.getContext('2d');d.font='44px sans-serif';d.textAlign='center';d.textBaseline='middle';d.fillText(ITEMS[k],32,36)}
   return emo[k];
 }
+// ตำแหน่งปลายกระบอกปืน คำนวณแบบเดียวกับตอนวาดใน drawGuards
+function muzzle(u,j){
+  const c=Math.cos(u.a),s=Math.sin(u.a),side=Math.abs(c)>Math.abs(s)*(u.side2?.8:1.25);
+  u.side2=side;
+  const L=5+j.len+(j.kind=='missile'?5:0),ox=side?0:s>0?4.5:-4.5,k=side?1:.75;
+  let x=ox+c*L*k,y=s*L*k-Math.abs(u.moving?Math.sin(u.gait/5):0)*1.5;
+  if(u.duck>0)y=4+y*.75;
+  return {x:u.x+x*.65,y:u.y+y*.65};
+}
 function guardStep(dt){
   heliStep(dt);
   fallen=fallen.filter(d=>(d.t+=dt)<1.5);
@@ -436,11 +484,12 @@ function guardStep(dt){
     const near=[...foes,...helis].map(f=>[f,Math.hypot(f.x+20-u.x,f.y+20-u.y)]).filter(([f,d])=>d<j.r&&!(j.kind=='missile'&&gshots.some(b=>b.f===f))).sort((a,b)=>a[1]-b[1]);
     if(!near.length)continue;
     const f=near[0][0],tx=f.x+20,ty=f.y+20;
-    u.a=Math.atan2(ty-u.y,tx-u.x);u.aim=.2;
+    // เล็งจากปลายกระบอกปืน ไม่ใช่กลางตัว
+    u.a=Math.atan2(ty-u.y,tx-u.x);let m=muzzle(u,j);u.a=Math.atan2(ty-m.y,tx-m.x);m=muzzle(u,j);u.aim=.2;
     if(u.cd>0)continue;
     u.cd=j.cd;u.flash=.1;
-    if(j.kind=='mortar')gshots.push({kind:j.kind,sx:u.x,sy:u.y,x:u.x,y:u.y,tx,ty,t:0,dmg:j.dmg});
-    else gshots.push({kind:j.kind,f:j.kind?f:null,a:u.a,x:u.x,y:u.y,v:j.v,life:j.kind?2.6:j.r/j.v,dmg:j.dmg});
+    if(j.kind=='mortar')gshots.push({kind:j.kind,id:u.id,sx:m.x,sy:m.y,x:m.x,y:m.y,tx,ty,t:0,dmg:j.dmg});
+    else gshots.push({kind:j.kind,id:u.id,f:j.kind?f:null,a:u.a,x:m.x,y:m.y,v:j.v,life:j.kind?2.6:j.r/j.v,dmg:j.dmg});
   }
   gshots=gshots.filter(b=>{
     if(b.kind=='mortar'){
@@ -466,6 +515,32 @@ function guardStep(dt){
   });
 }
 const route=p=>{const q={p};patrol(q);return q};
+// ทหารเดินได้เฉพาะพื้น (ว่าง, พุ่มไม้ 3, ถนน 10) สิ่งอื่นต้องเดินอ้อม
+const ground=(x,y)=>{const m=map[y/T|0]?.[x/T|0];return m===0||m===3||m===10};
+const clear=(x,y)=>x>=10&&y>=10&&x<=W-10&&y<=W-10&&ground(x-7,y-8)&&ground(x+7,y-8)&&ground(x-7,y+9)&&ground(x+7,y+9);
+const NG=20,NN=W/NG,mid=i=>({x:(i%NN)*NG+10,y:(i/NN|0)*NG+10}),cellOf=(x,y)=>Math.min(NN-1,y/NG|0)*NN+Math.min(NN-1,x/NG|0);
+function sight(a,b){const n=Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)/6);for(let i=1;i<=n;i++)if(!clear(a.x+(b.x-a.x)*i/n,a.y+(b.y-a.y)*i/n))return false;return true}
+// จุดว่างที่ใกล้ที่สุด ใช้ตอนเกิดทับสิ่งกีดขวาง หรือมีกำแพงสร้างทับ
+function nearestClear(x,y){for(let r=10;r<400;r+=10)for(let a=0;a<6.28;a+=.4){const p={x:x+Math.cos(a)*r,y:y+Math.sin(a)*r};if(clear(p.x,p.y))return p}return {x,y}}
+// หาทางอ้อม (BFS จากเป้ากลับมาหาทหาร) คืนจุดถัดไปที่ควรเดินไป หรือ null ถ้าไปไม่ถึง
+function detour(x,y,q){
+  const start=cellOf(x,y),goal=cellOf(q.x,q.y),next=new Int32Array(NN*NN).fill(-1),list=[goal];next[goal]=goal;
+  const ok=(c,r)=>c>=0&&r>=0&&c<NN&&r<NN&&clear(c*NG+10,r*NG+10);
+  for(let h=0;h<list.length&&next[start]<0;h++){
+    const i=list[h],c=i%NN,r=i/NN|0;
+    for(const [dc,dr] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){
+      const j=(r+dr)*NN+c+dc;
+      if(c+dc<0||c+dc>=NN||r+dr<0||r+dr>=NN||next[j]>=0)continue;
+      if(j!=start&&!ok(c+dc,r+dr))continue;
+      if(dc&&dr&&!(ok(c+dc,r)&&ok(c,r+dr)))continue;
+      next[j]=i;list.push(j);
+    }
+  }
+  if(next[start]<0)return null;
+  let i=next[start],best=mid(i);
+  for(let n=0;n<5&&i!=goal;n++){i=next[i];const m=mid(i);if(!sight({x,y},m))break;best=m}
+  return best;
+}
 function march(u,dt){
   u.stun=(u.stun||0)-dt;u.flash=(u.flash||0)-dt;u.aim=(u.aim||0)-dt;
   if(u.wx==null){const q=route(u.p);u.wx=q.x;u.wy=q.y;u.vx=u.vy=u.gait=0}
@@ -488,7 +563,13 @@ function march(u,dt){
     // เดินตามจุดนำทางบนเส้นลาดตระเวน ถ้ารถจอดทับจุดนั้นให้เลื่อนจุดข้ามไป
     let q=route(u.p);const b=blocked(q);
     if(b||Math.hypot(q.x-u.wx,q.y-u.wy)<24){u.p+=(b?150:50)*dt;q=route(u.p)}
-    let dx=q.x-u.wx,dy=q.y-u.wy,l=Math.hypot(dx,dy)||1,sp=Math.min(75,l*2.5),near=false;
+    for(let n=0;n<80&&!clear(q.x,q.y);n++){u.p+=20;q=route(u.p)} // ข้ามจุดลาดตระเวนที่อยู่ในสิ่งกีดขวาง
+    let goal=q;u.nt=(u.nt||0)-dt;
+    if(!sight({x:u.wx,y:u.wy},q)){
+      if(u.nt<=0||!u.way||Math.hypot(u.way.x-u.wx,u.way.y-u.wy)<6){u.nt=.25;u.way=detour(u.wx,u.wy,q);if(!u.way)u.p+=60}
+      goal=u.way||{x:u.wx,y:u.wy};
+    }else u.way=null;
+    let dx=goal.x-u.wx,dy=goal.y-u.wy,l=Math.hypot(dx,dy)||1,sp=Math.min(75,Math.hypot(q.x-u.wx,q.y-u.wy)*2.5),near=false;
     dx/=l;dy/=l;
     for(const t of tanks){
       const ex=u.wx-t.x-20,ey=u.wy-t.y-20,d=Math.hypot(ex,ey)||1,ax=ex/d,ay=ey/d;
@@ -512,8 +593,12 @@ function march(u,dt){
       boom(u.wx,u.wy,'#d6c7a1',10);beep(140,.08);break;
     }
   }
-  u.x=u.wx=Math.max(10,Math.min(W-10,u.wx+u.vx*dt));
-  u.y=u.wy=Math.max(10,Math.min(W-10,u.wy+u.vy*dt));
+  if(!clear(u.wx,u.wy)){const p=nearestClear(u.wx,u.wy);u.wx=p.x;u.wy=p.y}
+  // ขยับทีละแกน ชนกล่องหรือกำแพงแล้วไถลไปตามขอบ ไม่ทะลุเข้าไป
+  const nx=u.wx+u.vx*dt,ny=u.wy+u.vy*dt;
+  if(clear(nx,u.wy))u.wx=nx;else u.vx=0;
+  if(clear(u.wx,ny))u.wy=ny;else u.vy=0;
+  u.x=u.wx;u.y=u.wy;
   // หันหน้าและก้าวขาตามความเร็วจริง
   const v=Math.hypot(u.vx,u.vy);u.moving=u.stun<=0&&v>12;
   if(u.moving){
@@ -569,7 +654,11 @@ function drawGuards(){
     for(let i=0;i<u.hp;i++)rr(-9+i*6,-26,5*Math.min(1,u.hp-i),3,'#4ade80',1);
     g.restore();
   }
-  for(const b of gshots){const big=b.kind?2:1;oval(b.x,b.y,5*big,5*big,'#bef26466');oval(b.x,b.y,2.5*big,2.5*big,b.kind=='missile'?'#ff5a36':'#fefce8')}
+  // ขนาดกระสุนตามปืน: [รัศมีหัวกระสุน, ความยาวหางแสง] ปืนพก, ปืนเล็กยาว, สไนเปอร์, ครก, มิสไซล์
+  for(const b of gshots){const [r,tail]=[[1,3],[1.3,6],[1.3,12],[2.8,0],[1.8,0]][b.id??0];
+    if(b.kind=='missile'){g.save();g.translate(b.x,b.y);g.rotate(b.a);rr(-7,-1.5,6,3,'#d1d5db',1);rr(-1,-1.5,3,3,'#ff5a36',1.5);g.restore();continue}
+    if(tail){g.strokeStyle='#fde04788';g.lineWidth=r*1.4;g.beginPath();g.moveTo(b.x,b.y);g.lineTo(b.x-Math.cos(b.a)*tail,b.y-Math.sin(b.a)*tail);g.stroke()}
+    oval(b.x,b.y,r*1.7,r*1.7,'#bef26455');oval(b.x,b.y,r,r,b.kind=='mortar'?'#3f3f2e':'#fefce8')}
 }
 let saved=false;
 function newGame(){saved=false;parts=[];shake=0;guards=[];me={cd:0,gun:1};score=0;lives=3;state='play';load(0)}
@@ -588,7 +677,7 @@ function move(t,d,s){
   if(map[(t.y+20)/T|0][(t.x+20)/T|0]==10)s*=1.5;
   if(t.d!==d){
     const k=d%2?'y':'x',v=Math.round(t[k]/T)*T;
-    if(Math.abs(t[k]-v)<=20&&free(t,k=='x'?v:t.x,k=='y'?v:t.y))t[k]=v;
+    if(Math.abs(t[k]-v)<=20&&free(t,k=='x'?v:t.x,k=='y'?v:t.y)){const o=k=='x'?'ox':'oy';t[o]=(t[o]||0)+t[k]-v;t[k]=v}
     t.d=d;
   }
   const x=t.x+D[d][0]*s,y=t.y+D[d][1]*s;
@@ -690,6 +779,10 @@ function step(dt){
     if(s.x<0||s.y<0||s.x>=W||s.y>=W)return false;
     if(s.o===me){const h=helis.find(h=>Math.abs(s.x-h.x-20)<22&&Math.abs(s.y-h.y-20)<22);if(h){hurt(h,s.p2?s.dmg:1+up[3]+car().pw);boom(s.x,s.y,'#fde047',6);return false}}
     if(s.o!==me){const u=guards.find(u=>Math.abs(s.x-u.x)<12&&Math.abs(s.y-u.y)<12);if(u){if(--u.hp<=0)die(u);boom(s.x,s.y,'#bef264',8);beep(240,.1);return false}}
+    if(s.o!==me&&baseHp>0&&inShield(s.x,s.y)){
+      baseHp--;shake=8;beep(320,.15);boom(s.x,s.y,baseHp>6?'#4ade80':baseHp>3?'#facc15':'#f43f5e',14);
+      if(!baseHp){boom(25*T,48*T,'#a5f3fc',40);beep(90,.5,0,'sawtooth')}
+      parts.push({hud:1,x:260,y:90,vx:0,vy:-.3,life:60,c:'transparent',t:baseHp?'โล่ฐานถูกยิง!':'โล่ฐานแตกแล้ว!'});return false}
     const r=s.y/T|0,c=s.x/T|0,m=map[r][c];
     if(m&&r>=48&&c>=24&&c<=26){if(s.o!==me&&state=='play'){boom(s.x,s.y,'#67e8f9',12);if(baseHp>0){baseHp--;shake=8;beep(320,.15);parts.push({hud:1,x:260,y:90,vx:0,vy:-.3,life:60,c:'transparent',t:baseHp?'โล่ฐานถูกยิง! เหลือ '+baseHp:'โล่ฐานแตกแล้ว!'})}else if(m==5){map[N-1][25]=6;end()}else{const k=r*N+c;beep(200,.08);if((wear[k]=(wear[k]||0)+(s.o.ab=='steel'?3:1))>=MAT[m]*3){map[r][c]=0;delete wear[k]}}}return false}
     if(MAT[m]){const k=r*N+c,dmg=s.p2?s.dmg:s.o===me?1+up[3]+car().pw+(me.gun>2)+(me.buff.power>0?2:0)+(has('steel')?3:0):s.o.ab=='steel'?3:1;if((wear[k]=(wear[k]||0)+dmg)>=MAT[m]){map[r][c]=0;delete wear[k]}if((m==1||m==7)&&s.o===me&&!s.p2&&has('blast'))for(const [y,x] of [[r-1,c],[r+1,c],[r,c-1],[r,c+1]])if(y<48&&map[y]&&(map[y][x]==1||map[y][x]==7))map[y][x]=0;beep(m==7?140:m==1?180:m==9?1400:950,.06);boom(s.x,s.y,{7:'#a16207',1:'#ea580c',8:'#a8a29e',2:'#fff',9:'#67e8f9'}[m],10);return false}
@@ -998,7 +1091,8 @@ function tank(t,c,k=-1,u,m){
   if(k>=0)c=PAINT[k][0];
   const goal=t.d*Math.PI/2;t.a=t.a??goal;t.a+=Math.atan2(Math.sin(goal-t.a),Math.cos(goal-t.a))*.35;
   const moved=Math.abs(t.x-(t.px??t.x))+Math.abs(t.y-(t.py??t.y));t.px=t.x;t.py=t.y;t.tr=((t.tr||0)+moved)%7;
-  g.save();g.translate(t.x+20,t.y+20);
+  const ease=Math.exp(-(fdt||.016)*22);t.ox=(t.ox||0)*ease;t.oy=(t.oy||0)*ease;
+  g.save();g.translate(t.x+20+t.ox,t.y+20+t.oy);
   g.fillStyle='#0007';g.beginPath();g.ellipse(4,6,21,20,0,0,7);g.fill();
   for(let h=5;h>0;h--){g.save();g.translate(0,h);g.rotate(t.a);for(const x of [-19,9])rr(x,-18,10,36,'#0e1210',4);rr(-12,-14,24,29,c,6);rr(-12,-14,24,29,'#0009',6);g.restore()}
   g.rotate(t.a);
@@ -1039,9 +1133,9 @@ function buyBase(){
 function cells(fn){for(let r=camY/T|0;r<=Math.min(N-1,(camY+520)/T|0);r++)for(let c=camX/T|0;c<=Math.min(N-1,(camX+520)/T|0);c++)fn(map[r][c],c*T,r*T)}
 const dirt=document.createElement('canvas');dirt.width=dirt.height=80;
 {const d=dirt.getContext('2d');for(let i=0;i<520;i++){d.fillStyle=['#0004','#0002','#fff1','#c9b27a22'][i%4];d.fillRect(Math.random()*80,Math.random()*80,1+Math.random()*2.5,1+Math.random()*2.5)}}
-function energyShield(x,y,flat){
-  const t=last/450,R=33+Math.sin(t*2)*1.5;
-  g.save();g.translate(x,y);g.shadowColor='#22d3ee';g.shadowBlur=flat?0:14;
+function paintShield(flat){
+  const t=0,R=33;
+  g.save();g.translate(48,48);g.shadowColor='#22d3ee';g.shadowBlur=flat?0:14;
   const q=g.createRadialGradient(0,0,R*.5,0,0,R);q.addColorStop(0,'#22d3ee00');q.addColorStop(1,'#22d3ee55');
   g.fillStyle=q;g.beginPath();g.arc(0,0,R,0,7);g.fill();
   g.strokeStyle='#a5f3fc';g.lineWidth=2;g.stroke();
@@ -1050,6 +1144,12 @@ function energyShield(x,y,flat){
   g.lineWidth=1;g.strokeStyle='#67e8f988';
   for(let i=0;i<6;i++){const a=i*1.047-t*.6,cx=Math.cos(a)*(R-7),cy=Math.sin(a)*(R-7);g.beginPath();for(let k=0;k<7;k++)g.lineTo(cx+Math.cos(k*1.047)*5,cy+Math.sin(k*1.047)*5);g.stroke()}
   g.restore();
+}
+const shieldSprite={};
+function energyShield(x,y,flat){
+  const key=flat?1:0,t=last/450,z=96*(1+Math.sin(t*2)*.045);
+  if(!shieldSprite[key]){const cv=document.createElement('canvas'),old=g;cv.width=cv.height=192;g=cv.getContext('2d');g.scale(2,2);paintShield(flat);g=old;shieldSprite[key]=cv}
+  g.save();g.translate(x,y);g.rotate(t%6.2832);g.drawImage(shieldSprite[key],-z/2,-z/2,z,z);g.restore();
 }
 function drawOrbs(){
   g.save();g.lineCap='round';
@@ -1060,24 +1160,62 @@ function drawOrbs(){
   }
   g.restore();
 }
+const SH={x0:24*T-10,x1:27*T+10,y0:48*T-16}; // พีระมิดยอดตัดครอบกำแพงฐาน (มองจากด้านบน) = แนวกันกระสุน
+const inShield=(x,y)=>x>SH.x0&&x<SH.x1&&y>SH.y0;
+// จุดเริ่มรอยร้าวที่ขอบ → จุดปลายด้านใน (สัดส่วนของกรอบ) เพิ่มทีละเส้นต่อหนึ่งนัด
+const CRACKS=[[.3,0,.42,.45],[1,.35,.66,.5],[0,.6,.34,.66],[.72,0,.56,.34],[.5,0,.5,.62],[0,.2,.3,.34],[1,.75,.62,.72],[.12,0,.2,.5],[.9,0,.76,.6],[.5,1,.46,.5]];
 function drawBase(){
   if(baseHp<=0)return;
-  const col=baseHp>6?'#4ade80':baseHp>3?'#facc15':'#f43f5e',x=24*T,y=48*T;
-  // กรอบโล่ล้อมกำแพงทั้งหมด (รวมส่วนนูนด้านบน) และไม่เลยขอบแผนที่
-  g.save();g.strokeStyle=col;g.lineWidth=2;g.shadowColor=col;g.shadowBlur=10;g.globalAlpha=.45+.2*Math.sin(last/300);g.beginPath();g.roundRect(x-6,y-14,3*T+12,W-y+11,12);g.stroke();g.restore();
-  // หลอดพลัง 10 ช่อง ลอยเหนือกรอบ
-  rr(x,y-36,3*T,16,'#000c',5);
-  const w=(3*T-40)/10;
-  for(let i=0;i<10;i++)rr(x+3+i*w,y-33,w-2,10,i<baseHp?col:'#ffffff26',2);
-  g.save();g.font='bold 12px sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=3;g.strokeStyle='#000';g.fillStyle='#fff';
-  g.strokeText(baseHp+'/10',x+3*T-19,y-28);g.fillText(baseHp+'/10',x+3*T-19,y-28);g.restore();
+  const col=baseHp>6?'#4ade80':baseHp>3?'#facc15':'#f43f5e',k=baseHp/10,t=(last||0)/1000,
+    {x0,x1,y0}=SH,y1=N*T-1,w=x1-x0,h=y1-y0;
+  // ฐานพีระมิดอยู่บนพื้น (a-d) ยอดตัดลอยสูงขึ้นมา (e-h) จึงเห็นผนังครบสี่ด้าน
+  const a=[x0,y0],b=[x1,y0],c=[x1,y1],d=[x0,y1],e=[x0+28,y0+14],f=[x1-28,y0+14],gg=[x1-28,y1-26],hh=[x0+28,y1-26];
+  const poly=(...p)=>{g.beginPath();p.forEach(q=>g.lineTo(q[0],q[1]));g.closePath()};
+  g.save();g.lineJoin='round';
+  // เงาบนพื้นทางขวา
+  poly(b,[x1+16,y0+16],[x1+16,y1],c);g.fillStyle='#0006';g.fill();
+  // ผนังสี่ด้าน: แสงมาจากซ้ายบน
+  g.globalAlpha=.45+.55*k;
+  for(const [face,light] of [[[a,b,f,e],'#ffffff55'],[[a,e,hh,d],'#ffffff30'],[[b,c,gg,f],'#00000055'],[[d,hh,gg,c],'#00000075']]){
+    poly(...face);g.fillStyle=col+'55';g.fill();g.fillStyle=light;g.fill()}
+  // ยอดตัดใส มองทะลุเห็นฐาน
+  poly(e,f,gg,hh);g.fillStyle=col+'1c';g.fill();
+  // วงพลังงานไต่จากพื้นขึ้นยอด
+  g.strokeStyle=col;g.lineWidth=1.5;
+  for(let i=0;i<3;i++){const u=(t*.35+i/3)%1,m=(p,q)=>[p[0]+(q[0]-p[0])*u,p[1]+(q[1]-p[1])*u];
+    g.globalAlpha=(1-u)*.8;poly(m(a,e),m(b,f),m(c,gg),m(d,hh));g.stroke()}
+  // สันพีระมิดเรืองแสง
+  g.globalAlpha=.75+.2*Math.sin(t*3);g.lineWidth=1.5+k;g.shadowColor=col;g.shadowBlur=12;
+  poly(a,b,c,d);g.stroke();poly(e,f,gg,hh);g.stroke();
+  g.beginPath();for(const [p,q] of [[a,e],[b,f],[c,gg],[d,hh]]){g.moveTo(...p);g.lineTo(...q)}g.stroke();
+  g.shadowBlur=0;g.globalAlpha=1;
+  // แสงวาบบนยอด
+  g.strokeStyle='#ffffffaa';g.lineWidth=3;g.lineCap='round';g.beginPath();g.moveTo(e[0]+6,e[1]+18);g.lineTo(e[0]+6,e[1]+6);g.lineTo(e[0]+22,e[1]+6);g.stroke();
+  // รอยร้าวบนโล่ เพิ่มตามจำนวนนัดที่โดน
+  g.beginPath();g.rect(x0,y0,w,h);g.clip();
+  const x=x0+6,y=y0+4,cw=w-12,ch=h-10;
+  for(let i=0;i<10-baseHp;i++){
+    const [ax,ay,bx,by]=CRACKS[i],px=x+ax*cw,py=y+ay*ch,dx=(bx-ax)*cw,dy=(by-ay)*ch,l=Math.hypot(dx,dy),nx=-dy/l,ny=dx/l;
+    const pt=(t,o)=>[px+dx*t+nx*o,py+dy*t+ny*o];
+    for(const [c,lw,o] of [['#000a',3.5,1],['#fff',1.4,0]]){
+      g.globalAlpha=.9;g.strokeStyle=c;g.lineWidth=lw;g.beginPath();g.moveTo(px+o,py+o);
+      for(const [t,j] of [[.25,6],[.5,-5],[.75,4],[1,-2]]){const [u,v]=pt(t,j);g.lineTo(u+o,v+o)}
+      const [u,v]=pt(.5,-5);g.moveTo(u+o,v+o);const [m,n]=pt(.72,-15);g.lineTo(m+o,n+o);g.stroke();
+    }
+  }
+  g.restore();
 }
+// มุมเงาของบล็อก วาดครั้งเดียวแล้วใช้ซ้ำทุกก้อน
+const bevel=document.createElement('canvas');bevel.width=bevel.height=80;
+{const d=bevel.getContext('2d');d.scale(2,2);
+  const P=(c,...p)=>{d.fillStyle=c;d.beginPath();for(let i=0;i<p.length;i+=2)d.lineTo(p[i],p[i+1]);d.fill()};
+  P('#ffffff55',0,0,40,0,35,4,5,4);P('#ffffff30',0,0,5,4,5,23,0,28);
+  P('#00000066',40,0,40,28,35,23,35,4);P('#00000055',0,28,5,23,35,23,40,28);P('#00000050',30,28,40,28,40,40,30,40);
+  d.strokeStyle='#000c';d.lineWidth=2;d.strokeRect(1,1,38,38)}
 const mm=document.createElement('canvas');mm.width=mm.height=268;let mmMap,mmAt=0;
 const shade=document.createElement('canvas');shade.width=shade.height=260;
 {const d=shade.getContext('2d'),v=d.createRadialGradient(130,130,90,130,130,195);v.addColorStop(0,'#0000');v.addColorStop(1,'#000a');d.fillStyle=v;d.fillRect(0,0,260,260)}
 function minimap(){
-  rr(384,142,130,18,'#000b',5);g.fillStyle='#fff';g.font='bold 11px sans-serif';g.textAlign='left';g.textBaseline='middle';g.fillText('ฐาน',389,151);
-  rr(416,147,93,8,'#334155',3);if(baseHp>0)rr(416,147,93*baseHp/10,8,baseHp>6?'#4ade80':baseHp>3?'#facc15':'#f43f5e',3);
   const k=130/W,ox=384,oy=6,dot=(x,y,c,z)=>box(ox+x*k,oy+y*k,z,z,c);
   if(mmMap!==map||last-mmAt>400){
     mmMap=map;mmAt=last;const d=mm.getContext('2d');d.setTransform(2,0,0,2,0,0);d.clearRect(0,0,134,134);d.fillStyle='#000b';d.fillRect(0,0,134,134);
@@ -1110,7 +1248,7 @@ function draw(){
   });
   cells((m,x,y)=>{
     const side={1:'#4a2418',2:'#3a3d3a',7:'#3d2a14',8:'#33302b',9:'#1d4a55'}[m];
-    if(side){box(x,y+28,40,12,side);box(x,y+38,40,2,'#0007');g.save();g.translate(0,-12)}
+    if(side){box(x,y+28,40,12,side);box(x,y+38,40,2,'#0007');g.save();g.translate(0,y);g.scale(1,.7);g.translate(0,-y)}
     if(m==1){box(x,y,40,40,'#4c3a30');for(let j=0;j<4;j++)for(let i=-(j%2);i<2;i++){const a=Math.max(0,i*20+(j%2)*10),w=Math.min(40,i*20+(j%2)*10+20)-a;if(w>1){box(x+a+1,y+j*10+1,w-2,8,'#94523a');box(x+a+1,y+j*10+1,w-2,2,'#b97a5c')}}}
     if(m==2){box(x,y,40,40,'#4d514c');box(x,y,40,4,'#c9ccc0');box(x,y,4,40,'#a4a89c');box(x+6,y+6,28,28,'#80847a');box(x+6,y+6,28,3,'#a0a498');for(const a of [8,29])for(const c of [8,29])rr(x+a,y+c,3,3,'#e8f0fa',2)}
     if(m==10){rr(x+1,y+1,38,38,'#7dd3fc88',5);rr(x+8,y+9,18,3,'#f0f9ff',2);rr(x+16,y+26,15,3,'#e0f2fe',2)}
@@ -1119,11 +1257,11 @@ function draw(){
     if(m==8){rr(x+1,y+1,38,38,'#44403c',6);rr(x+4,y+4,19,15,'#a8a29e',6);rr(x+25,y+6,11,18,'#78716c',5);rr(x+5,y+22,17,14,'#78716c',6);rr(x+24,y+26,13,10,'#a8a29e',5)}
     if(m==9){rr(x+1,y+1,38,38,'#0e7490',6);g.fillStyle='#67e8f9';g.beginPath();g.moveTo(x+20,y+4);g.lineTo(x+36,y+18);g.lineTo(x+20,y+36);g.lineTo(x+4,y+18);g.fill();g.fillStyle='#ecfeff';g.beginPath();g.moveTo(x+20,y+4);g.lineTo(x+27,y+18);g.lineTo(x+13,y+18);g.fill()}
     const w=wear[y/T*N+x/T];if(w){g.strokeStyle='#000b';g.lineWidth=2;g.beginPath();g.moveTo(x+8,y+4);g.lineTo(x+20,y+18);g.lineTo(x+13,y+30);if(w/MAT[m]>.5){g.moveTo(x+20,y+18);g.lineTo(x+35,y+26);g.lineTo(x+30,y+37)}g.stroke()}
-    if(m==5){rr(x+1,y+1,38,38,'#111827',6);rr(x+10,y+32,20,5,'#9ca3af',2);rr(x+3,y+12,12,14,'#eab308',4);rr(x+25,y+12,12,14,'#eab308',4);rr(x+14,y+10,12,22,'#facc15',5);rr(x+15,y+4,10,9,'#fef08a',4);rr(x+18,y+17,4,7,'#dc2626',1)}
-    if(m==6){rr(x+4,y+18,32,18,'#4b5563',4);rr(x+11,y+10,7,10,'#ef4444',2);rr(x+23,y+13,7,7,'#f97316',2)}
-    if(side){box(x,y,40,2,'#fff4');box(x,y+38,40,2,'#0005');g.restore()}
+    if(m==5||m==6)drawCore(x,y,m==6);
+    if(side){g.restore();g.drawImage(bevel,x,y,40,40)}
   });
   drawBase();
+  if(baseHp>0&&map[N-1][25]==5)drawCore(25*T,(N-1)*T); // หัวใจฐานเด่นเหนือชั้นโล่
   drawGuards();tank(me,car().col,skins.on,up,sel);if(car().a=='homing'){
     const n=Math.floor(me.cell??5);g.save();g.globalAlpha=.3+.14*n;energyShield(me.x+20,me.y+20);g.restore();
   }
@@ -1158,6 +1296,7 @@ if(car().a=='homing'&&me.orbs)drawOrbs();
 }
 let last=0,fdt=0,rawX=0,rawY=0;
 function loop(t){
+  requestAnimationFrame(loop);
   const dt=Math.max(0,Math.min(.05,(t-last)/1000||0));last=t;fdt=dt;
   const sub=Math.ceil(dt/.02);for(let i=0;i<sub&&state=='play';i++)step(dt/sub);
   if(parts.length>160){let n=parts.length-160;parts=parts.filter(p=>p.t||!(n-->0))}
@@ -1171,7 +1310,6 @@ function loop(t){
   $('pm').hidden=state=='menu'||state=='play';
   $('res').hidden=state!='pause';
   $('pmt').textContent=state=='pause'?'พักเกม':state=='win'?'ชนะครบ 100 ด่าน!':'GAME OVER · '+score+' คะแนน';
-  requestAnimationFrame(loop);
 }
 function pause(){state=state=='play'?'pause':state=='pause'?'play':state}
 const keys={ArrowUp:0,ArrowRight:1,ArrowDown:2,ArrowLeft:3,KeyW:0,KeyD:1,KeyS:2,KeyA:3,Space:4,Enter:4};
