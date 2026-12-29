@@ -557,7 +557,7 @@ function drawHelis(){
     rr(h.x-4,h.y-20,48,5,'#000a',2);rr(h.x-4,h.y-20,48*h.hp/h.max,5,'#f43f5e',2);
   }
   for(const b of hshots){
-    if(!b.rocket){rr(b.x-4,b.y-4,8,8,'#ff4d5e',4);continue}
+    if(!b.rocket){drawAmmo('heli',b.x,b.y,4/14);continue}
     drawRocket('heli',b.x,b.y,b.a);
   }
 }
@@ -813,11 +813,12 @@ function drawGuards(){
     g.lineWidth=2;g.globalAlpha=.55+.3*Math.sin(T0*6);g.beginPath();g.ellipse(t.x,t.y+9,14,7,0,0,7);g.stroke();
     for(let i=0;i<3;i++){const k=(T0*.9+i/3)%1,x=t.x+[-11,11,0][i],y=t.y+6-k*30;g.globalAlpha=1-k;rr(x-1.2,y-4,2.4,8,'#4ade80',0);rr(x-4,y-1.2,8,2.4,'#4ade80',0)}
     g.restore()}
-  // ขนาดกระสุนตามปืน: [รัศมีหัวกระสุน, ความยาวหางแสง] ปืนพก, ปืนเล็กยาว, สไนเปอร์, ครก, มิสไซล์
-  for(const b of gshots){const [r,tail]=[[1,3],[1.3,6],[1.3,12],[2.8,0],[1.8,0]][b.id??0];
-    if(b.kind=='missile'){g.save();g.translate(b.x,b.y);g.rotate(b.a);rr(-7,-1.5,6,3,'#d1d5db',1);rr(-1,-1.5,3,3,'#ff5a36',1.5);g.restore();continue}
-    if(tail){g.strokeStyle='#fde04788';g.lineWidth=r*1.4;g.beginPath();g.moveTo(b.x,b.y);g.lineTo(b.x-Math.cos(b.a)*tail,b.y-Math.sin(b.a)*tail);g.stroke()}
-    oval(b.x,b.y,r*1.7,r*1.7,'#bef26455');oval(b.x,b.y,r,r,b.kind=='mortar'?'#3f3f2e':'#fefce8')}
+  // กระสุนทหาร: ปืนพก, ปืนเล็กยาว, สไนเปอร์ หมุนตามทิศยิง · ครก · มิสไซล์
+  for(const b of gshots){
+    if(b.kind=='missile'){drawRocket('guard',b.x,b.y,b.a);continue}
+    if(b.kind=='mortar')drawAmmo('mortar',b.x,b.y,5/20);
+    else{const id=['pistol','rifle','sniper'][b.id??0]||'pistol';drawAmmo(id,b.x,b.y,id=='pistol'?.36:.42,b.a,73,20)}
+  }
 }
 let saved=false;
 function newGame(){saved=false;parts=[];shake=0;guards=[];me={cd:0,gun:1};score=0;lives=3;state='play';load(0)}
@@ -1506,9 +1507,43 @@ function powerAura(x,y,w){
   const z=w*3*(1+.1*Math.sin((last||0)/70+x*.1+y*.1)); // เต้นเบาๆ
   g.save();g.globalCompositeOperation='lighter';g.drawImage(auraImg,x-z/2,y-z/2,z,z);g.restore();
 }
+// ===== ภาพกระสุนแบบใหม่: วาดครั้งเดียวตอนใช้ครั้งแรก แล้วแปะซ้ำ =====
+const ammoImg={};
+function ammoArt(id){
+  if(ammoImg[id])return ammoImg[id];
+  const big=id=='pistol'||id=='rifle'||id=='sniper',a=document.createElement('canvas');a.width=(big?96:64)*4;a.height=(big?40:64)*4;
+  const c=a.getContext('2d');c.scale(4,4);
+  const circle=(x,y,r,f,st,w)=>{c.beginPath();c.arc(x,y,r,0,7);c.fillStyle=f;c.fill();if(st){c.strokeStyle=st;c.lineWidth=w;c.stroke()}};
+  const grad=(q,list)=>{list.forEach(([o,v])=>q.addColorStop(o,v));return q};
+  const orb=(hi,mid,rim,r)=>{
+    circle(32,32,r+14,grad(c.createRadialGradient(32,32,0,32,32,r+14),[[0,hi+'f2'],[.45,mid+'73'],[1,rim+'00']]));
+    circle(32,32,r,grad(c.createRadialGradient(32-r*.24,32-r*.36,0,32,32,r*1.2),[[0,'#fff'],[.32,hi],[.72,mid],[1,rim]]),'#0d111a',1.2);
+    circle(32,32,r*.48,'#fff')};
+  if(id=='foe')orb('#fdba74','#f97316','#9a3412',15);
+  else if(id=='heli')orb('#fda4af','#e11d48','#881337',14);
+  else if(id=='truck')orb('#fef08a','#eab308','#854d0e',10);
+  else if(id=='mortar'){
+    circle(32,32,20,grad(c.createRadialGradient(25,23,0,32,32,24),[[0,'#849b5c'],[.52,'#4e5d36'],[1,'#1e2415']]),'#0d111a',2);
+    circle(32,32,11.5,'#2c2b22','#0d111a',1.4);circle(29.5,29.5,4,'#4f4d3daa');
+    c.strokeStyle='#d9f99d80';c.lineWidth=1.8;c.beginPath();c.moveTo(18,22);c.quadraticCurveTo(26,13,38,16);c.stroke()
+  }else{
+    const x=72-{pistol:20,rifle:36,sniper:56}[id];
+    c.fillStyle=grad(c.createLinearGradient(x,0,71,0),[[0,'#65a30d00'],[.55,'#ca8a04b8'],[1,'#fef08a']]);
+    c.beginPath();c.moveTo(x,20);c.lineTo(71,15.5);c.lineTo(71,24.5);c.fill();
+    c.fillStyle=grad(c.createRadialGradient(70,18,0,72,20,12),[[0,'#fff'],[.45,'#ecfccb'],[1,'#65a30d']]);
+    const p=new Path2D('M62,15H72Q82,15 84,20Q82,25 72,25H62Z');c.fill(p);c.strokeStyle='#0d111a';c.lineWidth=1.1;c.stroke(p);
+    circle(71,20,3.4,'#fff')
+  }
+  return ammoImg[id]=a;
+}
+// k = อัตราย่อลงหน่วยในเกม, (cx,cy) = จุดกลางหัวกระสุนในภาพ, ang = ทิศ
+function drawAmmo(id,x,y,k,ang=0,cx=32,cy=32){
+  const a=ammoArt(id);g.save();g.translate(x,y);if(ang)g.rotate(ang);g.scale(k,k);g.drawImage(a,-cx,-cy,a.width/4,a.height/4);g.restore();
+}
 // กระสุนกว้างเท่าปากปืนของคันที่ยิง
 function drawShell(s){
   const o=s.p2?window.P:s.o,w=o?.mw??(o?.ab=='twin'?5.85:7.8),[core,glow]=bulletLook(s);
+  if(s.o!==me){g.shadowBlur=0;drawAmmo('foe',s.x,s.y,w/2/15);return}
   if(core=='#c026ff'){g.shadowBlur=0;powerAura(s.x,s.y,w);blackHole(s.x,s.y,w);return}
   g.shadowColor=glow;g.shadowBlur=w;rr(s.x-w/2,s.y-w/2,w,w,core,w/2);rr(s.x-w/5,s.y-w/5,w/2.5,w/2.5,'#fff',w/5);
 }
@@ -1534,13 +1569,36 @@ const ROCKETS={
     ['#ef4444','270,46 312,51 312,60 270,60'],['#b91c1c','270,60 312,60 312,69 270,74'],['#facc15','312,51 350,60 312,60'],['#d97706','312,60 350,60 312,69'],
     ['#e11d48','56,57 110,57 122,60 110,63 56,63']]}
 };
+// จรวดเล็กแบบ 3 มิติ: สีที่เป็น [y0,y1,...สี] คือไล่แสงบนลงล่าง
+const box3=(x,y,w,h)=>`M${x},${y}h${w}v${h}h${-w}Z`;
+{const W=[49,71,'#94a3b8','#ffffff','#e2e8f0','#94a3b8','#475569','#cbd5e1'],R=[49,71,'#991b1b','#fca5a5','#dc2626','#7f1d1d','#b91c1c'],
+ O=[44,76,'#3f4222','#c3c987','#646a34','#363919','#7c8246'],C=[44,76,'#a8a29e','#fffdf5','#d6d0b8','#8c866d','#e5dfc5'],
+ H=[44,76,'#1e293b','#94a3b8','#475569','#0f172a','#475569'],B=[43,77,'#3b3724','#d4cca0','#8c845a','#5e583c','#6e6747'];
+Object.assign(ROCKETS,{
+  helper:{x0:-7.2,x1:4.3,half:1.9,bx0:2,bx1:304,cy:60,bh:33,flame:['#f97316','#fde047'],tail:56,parts:[ // จรวดทหารผู้ช่วย
+    [[27,49,'#ffffff','#64748b'],'M72,49L56,27H84L118,49Z'],[[71,93,'#94a3b8','#1e293b'],'M72,71L56,93H84L118,71Z'],['#475569','M70,50.5L53,53V67L70,69.5Z'],
+    [W,box3(68,49,140,22)],[R,box3(208,49,38,22)],[R,'M246,49Q278,51 304,60Q278,69 246,71Z'],
+    [[57,63,'#ffffff','#334155'],'M56,57.5H106L118,60L106,62.5H56Z']]},
+  truck:{x0:-17.2,x1:19.6,half:3.6,bx0:6,bx1:300,cy:60,bh:38,flame:['#f59e0b','#fde047'],tail:62,parts:[ // จรวดรถบรรทุก
+    [[22,44,'#9ca3af','#1f2937'],'M78,44L62,22H86L116,44Z'],[[76,98,'#4b5563','#0f172a'],'M78,76L62,98H86L116,76Z'],['#374151','M76,47.5L58,50.5V69.5L76,72.5Z'],
+    [O,box3(74,44,150,32)],['#1f2937',box3(86,44,12,32)],[C,'M224,44Q266,46 300,60Q266,74 224,76Z'],
+    [[57,63,'#94a3b8','#0f172a'],'M62,57H104L116,60L104,63H62Z']]},
+  guard:{x0:-7,x1:2,half:1.5,bx0:4,bx1:244,cy:60,bh:43,flame:['#f97316','#fde047'],tail:54,parts:[ // จรวดทหารเฝ้าฐาน
+    [[17,44,'#94a3b8','#1e293b'],'M132,44L126,17H150L158,44Z'],[[76,103,'#334155','#020617'],'M132,76L126,103H150L158,76Z'],
+    [[21,44,'#94a3b8','#1e293b'],'M66,44L54,21H76L92,44Z'],[[76,99,'#334155','#020617'],'M66,76L54,99H76L92,76Z'],['#1e293b','M84,43.5L51,47.5V72.5L84,76.5Z'],
+    [H,box3(84,44,128,32)],[B,box3(138,43.5,16,33)],[B,box3(202,43.5,12,33)],['#1e293b','M214,44C232,44 244,50 244,60S232,76 214,76Z'],
+    [[57,63,'#94a3b8','#0f172a'],'M54,57H84L96,60L84,63H54Z']]}
+});}
 const rocketArt={};
 function drawRocket(name,x,y,a){
   const R=ROCKETS[name],sx=(R.x1-R.x0)/(R.bx1-R.bx0),sy=R.half/R.bh,PX=8; // PX = ความละเอียดภาพที่เก็บไว้
   let c=rocketArt[name];
   if(!c){c=rocketArt[name]=document.createElement('canvas');c.width=Math.ceil((R.x1-R.x0+2)*PX);c.height=Math.ceil((R.half*2+2)*PX);
     const d=c.getContext('2d');d.setTransform(sx*PX,0,0,sy*PX,PX-R.bx0*sx*PX,c.height/2-R.cy*sy*PX);d.lineJoin='round';
-    for(const [f,p,line] of R.parts){const q=p.split(/[ ,]/).map(Number);d.beginPath();for(let i=0;i<q.length;i+=2)d.lineTo(q[i],q[i+1]);d.closePath();d.fillStyle=f;d.fill();if(line!==0){d.strokeStyle='#0d111a';d.lineWidth=2.2;d.stroke()}}}
+    for(const [f,p,line] of R.parts){let path,fill=f;
+      if(p[0]=='M')path=new Path2D(p);else{const q=p.split(/[ ,]/).map(Number);path=new Path2D();for(let i=0;i<q.length;i+=2)path.lineTo(q[i],q[i+1]);path.closePath()}
+      if(Array.isArray(f)){const [y0,y1,...cols]=f;fill=d.createLinearGradient(0,y0,0,y1);cols.forEach((v,i)=>fill.addColorStop(i/(cols.length-1),v))}
+      d.fillStyle=fill;d.fill(path);if(line!==0){d.strokeStyle='#0d111a';d.lineWidth=2.2;d.stroke(path)}}}
   g.save();g.translate(x,y);g.rotate(a);
   g.save();g.translate(R.x0,0);g.scale(sx,sy);g.translate(-R.bx0,-R.cy);
   const flick=.85+Math.random()*.3; // ไอพ่นกะพริบ วาดสด
@@ -1788,8 +1846,8 @@ if(car().a=='homing'&&me.orbs)drawOrbs();
       return;
     }
     if(!s.h){drawShell(s);return}
-    if(s.tk){g.save();g.translate(s.x,s.y);g.rotate(s.ang);g.scale(.8,.8);rr(-19-Math.random()*5,-2,7,4,'#fb923c',2);sam(0,0);g.restore();return}
-      if(s.mini){g.save();g.translate(s.x,s.y);g.rotate(s.ang);g.scale(.72,.72);miniRocket(0,0,1);g.restore();return}
+    if(s.tk){drawRocket('truck',s.x,s.y,s.ang);return}
+      if(s.mini){drawRocket('helper',s.x,s.y,s.ang);return}
     drawRocket('legend',s.x,s.y,s.ang||0);
   });g.shadowBlur=0;
   cells((m,x,y)=>{if(m==3)stamp('bush',40,40,x,y,()=>{for(const [a,b,c] of [[12,12,'#2f4a24'],[28,13,'#42602d'],[13,28,'#42602d'],[28,28,'#2f4a24'],[20,20,'#587636']])rr(a-11,b-11,22,22,c,11)})});
@@ -2479,7 +2537,7 @@ const _step=step;step=dt=>{_step(dt);if(state=='play')run(dt)};
 const _free=free;free=(t,x,y)=>_free(t,x,y)&&!(tr&&t!==tr&&hit(tr,{x,y})&&!hit(tr,t));
 const _draw=drawHelis;drawHelis=()=>{
   _draw();
-  for(const b of bul)rr(b.x-2,b.y-2,4,4,'#fde047',2);
+  for(const b of bul)drawAmmo('truck',b.x,b.y,2.4/10);
   if(!tr)return;
   g.save();g.translate(tr.x+20,tr.y+20);
   // ตัวรถชุดเดียวกับรถถังคันอื่น: สายพาน ตัวถัง ป้อม แล้วเปลี่ยนปืนเป็นมิสไซล์ + บาเรต
