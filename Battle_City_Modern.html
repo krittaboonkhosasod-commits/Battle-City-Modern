@@ -33,7 +33,7 @@ canvas{border:1px solid #ffffff2e;border-radius:20px;box-shadow:0 0 40px #6366f1
 #hud{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
 #hud span{padding:3px 12px;border-radius:99px;background:#ffffff14;border:1px solid #ffffff22;font-size:14px}
 button{font-family:Kanit,sans-serif;background:#ffffff17;border:1px solid #ffffff2e;border-radius:16px}
-button:active{transform:scale(.93);background:#6366f1}
+button{transition:transform .08s ease-out,background-color .08s;touch-action:manipulation}button:active{transform:scale(.93);background:#6366f1}
 #start{background:linear-gradient(90deg,#6366f1,#ec4899);border:0;padding:0 22px}
 #f{background:linear-gradient(145deg,#fb7185,#e11d48);border-radius:50%;width:90px;height:90px;align-self:center;box-shadow:0 0 24px #f43f5e88}
 h1{display:none}
@@ -260,9 +260,9 @@ body:not([data-s=menu]) #today{display:none}
 </div>
 <div id="garage" hidden></div>
 <div id="pm" hidden><div><h2 id="pmt"></h2><button id="res">เล่นต่อ</button><button id="bag">ใช้ไอเทม</button><button id="again">เริ่มด่านนี้ใหม่</button><button id="home">กลับหน้าแรก</button></div></div>
-<div id="settings" hidden><div><h2><span class="gear">⚙️</span> ตั้งค่า</h2><button id="reset">เริ่มใหม่ (ด่าน 1)</button><button id="full"><span>เต็มจอ</span></button><button id="snd">เสียง: เปิด</button><button id="setx">ปิด</button></div></div>
+<div id="settings" hidden><div><h2><span class="gear">⚙️</span> ตั้งค่า</h2><button id="reset">เริ่มใหม่ (ด่าน 1)</button><button id="full"><span>เต็มจอ</span></button><span id="hz" style="display:flex;gap:6px"><button data-hz="30" style="flex:1">30Hz</button><button data-hz="60" style="flex:1">60Hz</button><button data-hz="120" style="flex:1">120Hz</button></span><button id="snd">เสียง: เปิด</button><button id="setx">ปิด</button></div></div>
 <script>
-let g=document.getElementById('c').getContext('2d',{alpha:false});const LITE=matchMedia('(pointer:coarse)').matches;let RS=LITE?1.5:2,slow=0,fast=0,hold=30;
+let g=document.getElementById('c').getContext('2d',{alpha:false});const LITE=matchMedia('(pointer:coarse)').matches;let RS=LITE?1.5:2;
 document.getElementById('c').width=document.getElementById('c').height=520*RS;
 if(LITE)Object.defineProperty(g,'shadowBlur',{get:()=>0,set(){}});const T=40,N=50,W=N*T,SX=22*T,SY=(N-2)*T,BASE=[[48,24],[48,25],[48,26],[49,24],[49,26]],D=[[0,-1],[1,0],[0,1],[-1,0]];
 const $=id=>document.getElementById(id);
@@ -285,7 +285,7 @@ function beep(f,d,delay=0,type='square'){
     o.connect(v);v.connect(audio.destination);o.start(t);o.stop(t+d);
   }catch(e){}
 }
-function spawnMe(){Object.assign(me,{ammo:8,reload:false,rt:0,cell:5,orbs:null,hp:3,x:SX,y:SY,d:0,shield:3.5,armor:up[2]+car().ar})}
+function spawnMe(){Object.assign(me,{ammo:8,reload:false,rt:0,cell:5+up[2],orbs:null,hp:3,x:SX,y:SY,d:0,shield:3.5,armor:up[2]+car().ar})}
 const wallLv=()=>Math.min(4,baseLv+(has('base')?1:0));
 function load(n){
   level=n;map=genMap(n);
@@ -371,6 +371,8 @@ function hurt(f,d){
   helis.splice(helis.indexOf(f),1);add(f.pts);wrecks.push({x:f.x+20,y:f.y+20,a:f.a??0,t:0});heliWait=heliCooldown();
   boom(f.x+20,f.y+20,'#f97316',18);shake=10;beep(110,.4,0,'sawtooth');heliToast('ยิงฮอตก! +'+f.pts);
 }
+// รถในตำนาน: สกิลอัปตามค่าอัปเกรด (up[1]=ยิงไว, up[2]=เกราะ)
+const cellMax=()=>5+up[2],cellSec=()=>2-.25*up[2],shotGap=()=>SHOT_GAP-.05*up[1],reloadPer=()=>RELOAD_PER-.4*up[1];
 const HEADS=8,SHOT_GAP=.35,RELOAD_PER=2.5; // รถในตำนาน: จำนวนหัวรบ, ระยะห่างแต่ละนัด, วินาทีเติมต่อหัว
 // ตำแหน่งหัวรบบนตัวรถ: สลับซ้าย-ขวา ฝั่งละ 4 หัว
 const head=n=>[(n%2?18:-18)+((n>>1)%2?1.8:-1.8),n>>2?3.9:-1.9];
@@ -478,11 +480,22 @@ function statusBars(){
   const L=car().a=='homing',x=me.x+6,y=Math.max(camY+1,me.y-23); // สูงพ้นปลายปืนร่างอัปสุดของรถทุกคัน
   const bar=(row,n,on,col)=>{const top=y+row*4,w=28/n;rr(x-1,top-.5,30,4,'#000a',1.5);for(let i=0;i<n;i++)if(i<on)rr(x+i*w+.25,top+.5,w-.5,2,col,.5)};
   if(!L&&me.buff.homing>0){const r=1-Math.max(0,me.acd||0)/MISSILE_CD;bar(0,1,0,'');rr(x,y+.5,28*r,2,'#ff9d2e',.5)}
-  if(L)bar(1,5,Math.floor(me.cell??5),'#67e8f9');
+  if(L)bar(1,cellMax(),Math.floor(me.cell??cellMax()),'#67e8f9');
   bar(2,3,me.hp,me.hp>2?'#4ade80':me.hp>1?'#facc15':'#f43f5e');
 }
 // ดาเมจขั้นต่ำ, สีกระสุน, สีเรืองแสง, ขนาด (เรียงจากแรงสุดลงมา)
 const TIERS=[[7,'#c026ff','#a855f7',6],[5,'#ff3030','#ff0000',5.5],[4,'#38bdf8','#0ea5e9',5],[3,'#ffd21f','#f59e0b',4.5],[2,'#fff3a6','#fde047',4],[0,'#ffffff','#ffffff',3.5]];
+// กระสุนระดับแรงสุด (ดาเมจ 7+): หลุมดำม่วงแดง วาดครั้งเดียวแล้วหมุนใช้ซ้ำ
+let holeImg;
+function blackHole(x,y,z=24){
+  if(!holeImg){holeImg=document.createElement('canvas');holeImg.width=holeImg.height=96;const d=holeImg.getContext('2d');d.translate(48,48);
+    const disc=(r,c)=>{d.fillStyle=c;d.beginPath();d.arc(0,0,r,0,7);d.fill()};
+    disc(47,'#e0115f30');disc(39,'#c026ff55');disc(31,'#b0127a');d.lineWidth=5;d.lineCap='round';
+    for(let i=0;i<4;i++){d.strokeStyle=i%2?'#d946ef':'#ff2d6f';d.beginPath();for(let k=0;k<=10;k++){const a=i*1.571+k*.2,q=30-k*1.5;d.lineTo(Math.cos(a)*q,Math.sin(a)*q)}d.stroke()}
+    d.fillStyle='#ffd1f0';for(let i=0;i<6;i++){d.beginPath();d.arc(Math.cos(i*1.05)*(37+i%2*6),Math.sin(i*1.05)*(37+i%2*6),2.5,0,7);d.fill()}
+    disc(16,'#ff8ad8');disc(13.5,'#000')}
+  g.save();g.translate(x,y);g.rotate((last||0)/150%6.2832);g.drawImage(holeImg,-z/2,-z/2,z,z);g.restore();
+}
 function bulletLook(s){
   if(s.o!==me)return ['#fb923c','#ea580c',4]; // กระสุนศัตรู
   const d=s.p2?s.dmg:1+up[3]+car().pw+(me.buff.power>0?3:0);
@@ -545,7 +558,7 @@ function drawHelis(){
   }
   for(const b of hshots){
     if(!b.rocket){rr(b.x-4,b.y-4,8,8,'#ff4d5e',4);continue}
-    g.save();g.translate(b.x,b.y);g.rotate(b.a);rr(-13,-2,6,4,'#ffb000',2);rr(-8,-3,14,6,'#9a9f8a',2);rr(4,-3,6,6,'#b91c1c',3);g.restore();
+    drawRocket('heli',b.x,b.y,b.a);
   }
 }
 const emo={};
@@ -563,6 +576,7 @@ function muzzle(u,j){
   return {x:u.x+x*.65,y:u.y+y*.65};
 }
 function guardStep(dt){
+  bfsLeft=1;
   heliStep(dt);
   healStep(dt);
   fallen=fallen.filter(d=>(d.t+=dt)<1.5);
@@ -616,17 +630,18 @@ function sight(a,b){const n=Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)/6);for(let i=1
 // จุดว่างที่ใกล้ที่สุด ใช้ตอนเกิดทับสิ่งกีดขวาง หรือมีกำแพงสร้างทับ
 function nearestClear(x,y){for(let r=10;r<400;r+=10)for(let a=0;a<6.28;a+=.4){const p={x:x+Math.cos(a)*r,y:y+Math.sin(a)*r};if(clear(p.x,p.y))return p}return {x,y}}
 // หาทางอ้อม (BFS จากเป้ากลับมาหาทหาร) คืนจุดถัดไปที่ควรเดินไป หรือ null ถ้าไปไม่ถึง
+const bfsNext=new Int32Array(NN*NN),bfsList=new Int32Array(NN*NN),BFS_C=[1,-1,0,0,1,1,-1,-1],BFS_R=[0,0,1,-1,1,-1,1,-1];
 function detour(x,y,q){
-  const start=cellOf(x,y),goal=cellOf(q.x,q.y),next=new Int32Array(NN*NN).fill(-1),list=[goal];next[goal]=goal;
-  const ok=(c,r)=>c>=0&&r>=0&&c<NN&&r<NN&&clear(c*NG+10,r*NG+10);
-  for(let h=0;h<list.length&&next[start]<0;h++){
+  const start=cellOf(x,y),goal=cellOf(q.x,q.y),next=bfsNext.fill(-1),list=bfsList;let len=1;list[0]=goal;next[goal]=goal;
+  const seen=new Uint8Array(NN*NN),ok=(c,r)=>{if(c<0||r<0||c>=NN||r>=NN)return false;const i=r*NN+c;return (seen[i]||(seen[i]=clear(c*NG+10,r*NG+10)?2:1))==2};
+  for(let h=0;h<len&&next[start]<0;h++){
     const i=list[h],c=i%NN,r=i/NN|0;
-    for(const [dc,dr] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){
+    for(let n=0;n<8;n++){const dc=BFS_C[n],dr=BFS_R[n];
       const j=(r+dr)*NN+c+dc;
       if(c+dc<0||c+dc>=NN||r+dr<0||r+dr>=NN||next[j]>=0)continue;
       if(j!=start&&!ok(c+dc,r+dr))continue;
       if(dc&&dr&&!(ok(c+dc,r)&&ok(c,r+dr)))continue;
-      next[j]=i;list.push(j);
+      next[j]=i;list[len++]=j;
     }
   }
   if(next[start]<0)return null;
@@ -649,6 +664,7 @@ function medicStep(dt){
   if(t!==m&&far(t)>MEDIC.reach){m.lost=(m.lost||0)+dt;if(m.lost>10)leave(2);return} // ไปไม่ถึง: เลิกชั่วคราว
   m.lost=0;m.heal=true;t.held=.15;t.hp=Math.min(3,t.hp+MEDIC.rate*dt);
 }
+let bfsLeft=1; // หาทางอ้อมได้สูงสุด 1 ครั้งต่อสเต็ป กันเฟรมสะดุด
 function march(u,dt){
   u.stun=(u.stun||0)-dt;u.flash=(u.flash||0)-dt;u.aim=(u.aim||0)-dt;
   if(u.wx==null){const q=route(u.p);u.wx=q.x;u.wy=q.y;u.vx=u.vy=u.gait=0}
@@ -678,7 +694,7 @@ function march(u,dt){
     for(let n=0;!pt&&n<80&&!clear(q.x,q.y);n++){u.p+=20;q=route(u.p)} // ข้ามจุดลาดตระเวนที่อยู่ในสิ่งกีดขวาง
     let goal=q;u.nt=(u.nt||0)-dt;
     if(!sight({x:u.wx,y:u.wy},q)){
-      if(u.nt<=0||(u.way?Math.hypot(u.way.x-u.wx,u.way.y-u.wy)<6:!u.max)){u.nt=.25;u.way=detour(u.wx,u.wy,q);if(!u.way){u.p+=60;if(u.max)u.nt=1.5}else if(u.max)u.nt=.5}
+      if(bfsLeft>0&&(u.nt<=0||(u.way?Math.hypot(u.way.x-u.wx,u.way.y-u.wy)<6:!u.max))){bfsLeft--;u.nt=.25;u.way=detour(u.wx,u.wy,q);if(!u.way){u.p+=60;if(u.max)u.nt=1.5}else if(u.max)u.nt=.5}
       goal=u.way||{x:u.wx,y:u.wy};
     }else u.way=null;
     let dx=goal.x-u.wx,dy=goal.y-u.wy,l=Math.hypot(dx,dy)||1,sp=Math.min(75,Math.hypot(q.x-u.wx,q.y-u.wy)*2.5),near=false;
@@ -830,7 +846,7 @@ function move(t,d,s){
 function fire(t){
   const own=shots.filter(s=>s.o===t&&!s.h).length;
   if(t.cd>0||own>=(t===me?(car().n+(me.gun>1)+(up[1]>1)+(me.buff.rapid>0?2:0))*dirs(t).length:(t.n||1)*dirs(t).length))return;
-  t.cd=t===me?Math.max(.08,car().cd-up[1]*.05)*(me.buff.rapid>0?.5:1):t.n>1?.18:.9;
+  t.cd=t===me?(car().a=='homing'?[.14,.09,.07,.055][up[1]]:Math.max(.08,car().cd-up[1]*.05))*(me.buff.rapid>0?.5:1):t.n>1?.18:.9;
   t.a=t.d*Math.PI/2;
   for(const [turn,off] of dirs(t)){const d=(t.d+turn)%4;shots.push({x:t.x+20+(d%2?0:off),y:t.y+20+(d%2?off:0),d,o:t,x0:t.x+20+(d%2?0:off),y0:t.y+20+(d%2?off:0),seen:[],v:t===me?(t.gun>1?430:320)+up[1]*40:car().a=='slow'?170:t.bv||270})}
   if(t===me)beep(620,.08);
@@ -858,7 +874,7 @@ const dirQ=[];
 function step(dt){
   guardStep(dt);window.p2Step&&p2Step(dt);
   for(const n in me.buff)if(me.buff[n]>0&&(me.buff[n]-=dt)<=0&&(n=='water'||n=='ghost')&&!free(me,me.x,me.y)){me.x=SX;me.y=SY}
-  if(car().a=='homing')me.cell=Math.min(5,(me.cell??5)+dt/2);
+  if(car().a=='homing')me.cell=Math.min(cellMax(),(me.cell??cellMax())+dt/cellSec());
   me.cd-=dt;me.shield-=dt;wait-=dt;freeze-=dt;tick+=dt;
   if(immortal)me.shield=1;
   if(has('regen')&&tick>12){tick=0;me.armor=Math.min(up[2]+car().ar,me.armor+1)}
@@ -868,10 +884,10 @@ function step(dt){
   if(dirQ.length)move(me,dirQ[dirQ.length-1],(car().sp+up[0]*22+(me.buff.speed>0?80:0))*dt);
   if(held[4])fire(me);
   me.acd=(me.acd>0?me.acd:0)-dt;
-  if(me.reload&&(me.rt+=dt)>=RELOAD_PER){me.rt=0;if(++me.ammo>=HEADS)me.reload=false}
+  if(me.reload&&(me.rt+=dt)>=reloadPer()){me.rt=0;if(++me.ammo>=HEADS)me.reload=false}
   if(car().a=='homing'&&(foes.length||helis.length)&&me.acd<=0&&!(car().a=='homing'&&me.reload)){
     const L=car().a=='homing',q=me.a??me.d*Math.PI/2;let lx,ly=0;
-    if(L){[lx,ly]=head(HEADS-(me.ammo??HEADS));me.ammo=(me.ammo??HEADS)-1;me.acd=SHOT_GAP;if(!me.ammo){me.reload=true;me.rt=0}}
+    if(L){[lx,ly]=head(HEADS-(me.ammo??HEADS));lx*=.83;ly*=.8;me.ammo=(me.ammo??HEADS)-1;me.acd=shotGap();if(!me.ammo){me.reload=true;me.rt=0}}
     else{me.acd=MISSILE_CD;lx=(me.pod=-(me.pod||1))*17}
     const x=me.x+20+Math.cos(q)*lx-Math.sin(q)*ly,y=me.y+20+Math.sin(q)*lx+Math.cos(q)*ly;
     shots.push({ang:q-Math.PI/2,x,y,d:me.d,o:me,h:true,seen:[],v:360});boom(x,y,'#cbd5e1',14);
@@ -975,7 +991,7 @@ const CARS=[
 ['กาลเวลา','#2dd4bf',190,180,.28,0,0,1,'freeze','หยุดศัตรู 6 วิ ต้นด่าน'],
 ['จักรพรรดิ','#e879f9',300,200,.2,2,2,2,'pierce','กระสุนทะลุ เกราะหนา']
 ].map(([name,col,price,sp,cd,ar,pw,n,a,info])=>({name,col,price,sp,cd,ar,pw,n,a,info}));
-try{const s=JSON.parse(localStorage.getItem('bc90garage'));if(s){({coins,own,sel}=s);up=s.up||up}}catch(e){}
+try{const s=JSON.parse(localStorage.getItem('bc90garage'));if(s){({coins,own,sel}=s);if(!Number.isFinite(coins))coins=0;if(!Array.isArray(own))own=[0];sel=Number.isInteger(sel)&&sel>=0&&sel<=20?sel:0;if(Array.isArray(s.up))up=s.up}}catch(e){}
 try{if(localStorage.getItem('bc90end'))coins=Infinity}catch(e){}
 // ค่าอัปเกรดแยกตามรถแต่ละคัน (เซฟเก่าที่มีชุดเดียว ย้ายให้รถคันแรก)
 let ups=null;try{ups=JSON.parse(localStorage.getItem('bc90ups'))}catch(e){}
@@ -1020,7 +1036,7 @@ function makeFoe(){
   const tier=(sel==20?4:car().price>=190?2:car().price>=90?1:0)+Math.floor(level/15),h=hp+tier*(k==11?4:1);
   return{tag,hp:h,max:h,sp:sp+tier*8,pts,col,rate,n,bv,ab,t:0,sh:false,x:[0,24*T,W-T][left%3],y:0,d:2,cd:1,bonus:left%4==0};
 }
-CARS.push({name:'⚔️ ราชันมังกรสวรรค์ — ตำนาน',col:'#2e2456',price:0,sp:240,cd:.14,ar:3,pw:3,n:4,a:'homing',info:'รวมความสามารถของรถทุกคัน · แท่นมิสไซล์คู่ · โล่พลังงาน 5 ชั้นฟื้นเอง'});
+CARS.push({name:'⚔️ ราชันมังกรสวรรค์ — ตำนาน',col:'#2e2456',price:0,sp:240,cd:.14,ar:3,pw:3,n:4,a:'homing',info:'รวมความสามารถของรถทุกคัน · แท่นมิสไซล์คู่ · โล่พลังงาน 5–9 ชั้นฟื้นเอง'});
 if(sel>19){sel=0;up=upsOf(0);kept=[...up]}
 const legendIcon={};
 function icon(c){
@@ -1164,6 +1180,7 @@ function garage(){
     if(mine)h+='<h3>ไอเทมของฉัน</h3><div>'+mine+'</div><p>ใช้ได้จากเมนูพักระหว่างเล่น</p>';
   }else{
     h+=`<h3>${car().name}</h3>${carPic(car(),sel)}<p>${car().info}</p>`;
+    if(car().a=='homing')h+=`<p>กระสุน/มิสไซล์แรง ${1+up[3]+car().pw} · มิสไซล์ทุก ${shotGap().toFixed(2)} วิ · เติมหัวรบ ${reloadPer().toFixed(1)} วิ · โล่ ${cellMax()} ชั้น ฟื้นชั้นละ ${cellSec().toFixed(2)} วิ</p>`;
     {
       h+='<div>'+UP.map((n,i)=>`<button data-u="${i}"><strong>${n}</strong><span>${'●'.repeat(up[i])+'○'.repeat(upMax(i)-up[i])}</span><span>${up[i]<upMax(i)?'🪙 '+(god?0:[40,100,200,400][up[i]]):'เต็ม'}</span></button>`).join('')+`<button data-b><strong>กำแพงฐาน</strong><span>${BN[baseLv]}</span><span>${baseLv<4?'🪙 '+(god?0:[50,120,250,500][baseLv]):'สูงสุด'}</span></button></div>`;
     }
@@ -1445,8 +1462,9 @@ function legendBody(t,c,k,A,F){
   A=Math.max(0,Math.min(4,A|0));F=Math.max(0,Math.min(3,F|0));
   const P=t.king?KINGLOOK:LEGEND,body=k>=0?c:P.body,key=(t.king?'K':'L')+body+'|'+k+'|'+A;
   g.rotate(t.a);
-  g.save();g.scale(1,1.17);treads(((t.tr||0)*5/7)%5);g.restore();
-  const fine=!t.king;if(fine)runLinks(t);
+  const fine=!t.king;
+  // รถในตำนานของผู้เล่น: สายพานมาตรฐาน + ย่อตัวรถให้เท่ารถทั่วไป (ราชันเงาคงเดิม)
+  if(fine){treads(((t.tr||0)*5/7)%5);g.scale(.83,.8)}else{g.save();g.scale(1,1.17);treads(((t.tr||0)*5/7)%5);g.restore()}
   put60(art('lh'+key,()=>paintLegendHull(P,body,k,A)));
   if(fine)put60(art('lhf'+A,()=>paintHullFx(A)));
   for(const s of [-1,1]){g.save();g.translate(s*(F?7.1:6.4),0);put60(art((t.king?'Kg':'Lg')+F,()=>paintLegendGun(P,F)));g.restore()}
@@ -1474,9 +1492,61 @@ function tank(t,c,k=-1,u,m){
   const goal=t.d*Math.PI/2;t.a=t.a??goal;t.a+=Math.atan2(Math.sin(goal-t.a),Math.cos(goal-t.a))*(1-Math.pow(.65,(fdt||1/60)*60)); // หมุนเร็วเท่ากันทุกรีเฟรชเรต
   const moved=Math.abs(t.x-(t.px??t.x))+Math.abs(t.y-(t.py??t.y));t.px=t.x;t.py=t.y;t.tr=((t.tr||0)+moved)%7;
   const ease=Math.exp(-(fdt||.016)*22);t.ox=(t.ox||0)*ease;t.oy=(t.oy||0)*ease;
+  t.mw=legend?7.8:dual?5.85:7.8; // ความกว้างปากปืน (หน่วยในเกม)
   g.save();g.translate(t.x+20+t.ox,t.y+20+t.oy);
   g.fillStyle='#0007';g.beginPath();g.ellipse(4,6,21,20,0,0,7);g.fill();
   if(legend)legendBody(t,c,k,A,F);else basicBody(t,c,k,A,F,dual);
+  g.restore();
+}
+// แสงเคลือบกระสุนแรงสุด: วาดภาพไว้ครั้งเดียว ไม่ใช้ shadowBlur ทุกเฟรม
+let auraImg;
+function powerAura(x,y,w){
+  if(!auraImg){auraImg=document.createElement('canvas');auraImg.width=auraImg.height=96;const d=auraImg.getContext('2d'),q=d.createRadialGradient(48,48,0,48,48,48);
+    [[0,'#ffffffff'],[.24,'#ffd6fbee'],[.34,'#ff4fd8cc'],[.6,'#c026ff66'],[1,'#c026ff00']].forEach(a=>q.addColorStop(...a));d.fillStyle=q;d.fillRect(0,0,96,96)}
+  const z=w*3*(1+.1*Math.sin((last||0)/70+x*.1+y*.1)); // เต้นเบาๆ
+  g.save();g.globalCompositeOperation='lighter';g.drawImage(auraImg,x-z/2,y-z/2,z,z);g.restore();
+}
+// กระสุนกว้างเท่าปากปืนของคันที่ยิง
+function drawShell(s){
+  const o=s.p2?window.P:s.o,w=o?.mw??(o?.ab=='twin'?5.85:7.8),[core,glow]=bulletLook(s);
+  if(core=='#c026ff'){g.shadowBlur=0;powerAura(s.x,s.y,w);blackHole(s.x,s.y,w);return}
+  g.shadowColor=glow;g.shadowBlur=w;rr(s.x-w/2,s.y-w/2,w,w,core,w/2);rr(s.x-w/5,s.y-w/5,w/2.5,w/2.5,'#fff',w/5);
+}
+// ===== จรวดแบบแบนสองโทน: ตัวไหนใส่คันไหน กำหนดที่ ROCKETS =====
+// len/half = ความยาวจาก x0 ถึง x1 และครึ่งความสูง (หน่วยในเกม) เท่าจรวดเดิม · bx0,bx1,cy,bh = กรอบของแบบร่าง
+const ROCKETS={
+  legend:{x0:-13,x1:10.4,half:5.85,bx0:4,bx1:344,cy:55,bh:37,flame:['#06b6d4','#a5f3fc'],tail:56,parts:[ // มิสไซล์รถตำนาน
+    ['#334155','62,43 52,18 70,18 106,43'],['#1e293b','62,67 52,92 70,92 106,67'],['#f59e0b','248,43 240,29 258,31 274,43'],['#d97706','248,67 240,81 258,79 274,67'],
+    ['#1e293b','66,46 54,48.5 54,61.5 66,64'],['#334155','64,43 108,43 108,55 64,55'],['#1e293b','64,55 108,55 108,67 64,67'],
+    ['#f1ece1','108,43 282,43 282,55 108,55'],['#d6d0c4','108,55 282,55 282,67 108,67'],['#334155','164,43 210,43 210,67 164,67'],
+    ['#22d3ee','170,43 179,43 179,67 170,67',0],['#ec4899','195,43 204,43 204,67 195,67',0],['#334155','272,43 282,43 282,67 272,67'],
+    ['#fbbf24','282,43 344,55 282,55'],['#d97706','282,55 344,55 282,67'],['#475569','56,52 98,52 110,55 98,58 56,58']]},
+  heli:{x0:-13,x1:10,half:3,bx0:6,bx1:344,cy:55,bh:37,flame:['#f97316','#fde047'],tail:56,parts:[ // จรวดฮอ
+    ['#4d5d45','62,43 52,18 72,18 110,43'],['#323d2d','62,67 52,92 72,92 110,67'],['#3b4835','246,43 238,31 256,33 270,43'],['#273023','246,67 238,79 256,77 270,67'],
+    ['#1f2922','66,46 54,48.5 54,61.5 66,64'],['#5b6e52','64,43 278,43 278,55 64,55'],['#3f4d39','64,55 278,55 278,67 64,67'],
+    ['#e5e7eb','116,43 128,43 128,67 116,67',0],['#e5e7eb','228,43 245,43 245,67 228,67',0],
+    ['#ef4444','278,43 344,55 278,55'],['#b91c1c','278,55 344,55 278,67'],['#4d5d45','56,52 100,52 112,55 100,58 56,58']]},
+  boss:{x0:-9,x1:10,half:3,bx0:46,bx1:350,cy:60,bh:46,flame:['#e11d48','#fda4af'],tail:56,parts:[ // จรวดบอส
+    ['#27272a','62,46 46,14 74,16 122,46'],['#e11d48','48,16 73,18 118,46 106,46 68,22',0],['#141417','62,74 46,106 74,104 122,74'],['#9f1239','48,104 73,102 118,74 106,74 68,98',0],
+    ['#27272a','242,46 232,30 252,32 268,46'],['#141417','242,74 232,90 252,88 268,74'],['#18181b','68,49 52,51.5 52,68.5 68,71'],
+    ['#27272a','64,46 270,46 270,60 64,60'],['#141417','64,60 270,60 270,74 64,74'],['#e11d48','116,46 126,46 126,74 116,74',0],
+    ['#f59e0b','184,46 202,46 202,74 184,74'],['#fef08a','190,46 196,46 196,74 190,74',0],
+    ['#ef4444','270,46 312,51 312,60 270,60'],['#b91c1c','270,60 312,60 312,69 270,74'],['#facc15','312,51 350,60 312,60'],['#d97706','312,60 350,60 312,69'],
+    ['#e11d48','56,57 110,57 122,60 110,63 56,63']]}
+};
+const rocketArt={};
+function drawRocket(name,x,y,a){
+  const R=ROCKETS[name],sx=(R.x1-R.x0)/(R.bx1-R.bx0),sy=R.half/R.bh,PX=8; // PX = ความละเอียดภาพที่เก็บไว้
+  let c=rocketArt[name];
+  if(!c){c=rocketArt[name]=document.createElement('canvas');c.width=Math.ceil((R.x1-R.x0+2)*PX);c.height=Math.ceil((R.half*2+2)*PX);
+    const d=c.getContext('2d');d.setTransform(sx*PX,0,0,sy*PX,PX-R.bx0*sx*PX,c.height/2-R.cy*sy*PX);d.lineJoin='round';
+    for(const [f,p,line] of R.parts){const q=p.split(/[ ,]/).map(Number);d.beginPath();for(let i=0;i<q.length;i+=2)d.lineTo(q[i],q[i+1]);d.closePath();d.fillStyle=f;d.fill();if(line!==0){d.strokeStyle='#0d111a';d.lineWidth=2.2;d.stroke()}}}
+  g.save();g.translate(x,y);g.rotate(a);
+  g.save();g.translate(R.x0,0);g.scale(sx,sy);g.translate(-R.bx0,-R.cy);
+  const flick=.85+Math.random()*.3; // ไอพ่นกะพริบ วาดสด
+  [[52,9,R.flame[0]],[34,5.5,R.flame[1]],[18,3,'#ffffff']].forEach(([l,h,f])=>{g.fillStyle=f;g.beginPath();g.moveTo(R.tail,R.cy-h);g.lineTo(R.tail-l*flick,R.cy);g.lineTo(R.tail,R.cy+h);g.fill()});
+  g.restore();
+  g.drawImage(c,R.x0-1,-c.height/PX/2,c.width/PX,c.height/PX);
   g.restore();
 }
 function text(s,y,size,c='#fff'){g.fillStyle=c;g.font=`700 ${size}px 'Chakra Petch',Kanit,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(s,260,y)}
@@ -1702,7 +1772,7 @@ function draw(){
   drawBase();
   if(baseHp>0&&map[N-1][25]==5)drawCore(25*T,(N-1)*T); // แท่งพลังงานอยู่หน้าเส้นขอบ
   drawGuards();tank(me,car().col,skins.on,up,sel);if(car().a=='homing'){
-    const n=Math.floor(me.cell??5);g.save();g.globalAlpha=.2+.09*n;energyShield(me.x+20,me.y+20);g.restore();
+    const n=Math.floor(me.cell??cellMax());g.save();g.globalAlpha=Math.min(1,.2+.45*n/cellMax());energyShield(me.x+20,me.y+20);g.restore();
   }
 if(car().a=='homing'&&me.orbs)drawOrbs();
   if(me.shield>0&&car().a!='homing'){g.strokeStyle='#22d3ee';g.lineWidth=3;g.beginPath();g.arc(me.x+20,me.y+20,25,0,7);g.stroke()}
@@ -1717,13 +1787,10 @@ if(car().a=='homing'&&me.orbs)drawOrbs();
       if(!s.h){const x=s.x0+D[s.d][0]*27,y=s.y0+D[s.d][1]*27;rr(x-5,y-5,10,10,'#ffb000',5);rr(x-2.5,y-2.5,5,5,'#fff7c2',3)}
       return;
     }
-    if(!s.h){const [core,glow,z]=bulletLook(s);g.shadowColor=glow;g.shadowBlur=14;rr(s.x-z,s.y-z,z*2,z*2,core,z);rr(s.x-z/2.5,s.y-z/2.5,z/1.25,z/1.25,'#fff',z/2.5);return}
+    if(!s.h){drawShell(s);return}
     if(s.tk){g.save();g.translate(s.x,s.y);g.rotate(s.ang);g.scale(.8,.8);rr(-19-Math.random()*5,-2,7,4,'#fb923c',2);sam(0,0);g.restore();return}
       if(s.mini){g.save();g.translate(s.x,s.y);g.rotate(s.ang);g.scale(.72,.72);miniRocket(0,0,1);g.restore();return}
-    g.save();g.translate(s.x,s.y);g.rotate(s.ang||0);g.scale(.65,.65);g.shadowColor='#ff2d95';g.shadowBlur=16;
-    rr(-18-Math.random()*8,-3,12,6,'#ffb000',3);
-    rr(-10,-9,7,18,'#b91c5c',2);rr(-9,-5,18,10,'#f8fafc',3);rr(-2,-5,4,10,'#ff2d95',1);rr(7,-4,9,8,'#ff2d95',4);
-    g.restore();
+    drawRocket('legend',s.x,s.y,s.ang||0);
   });g.shadowBlur=0;
   cells((m,x,y)=>{if(m==3)stamp('bush',40,40,x,y,()=>{for(const [a,b,c] of [[12,12,'#2f4a24'],[28,13,'#42602d'],[13,28,'#42602d'],[28,28,'#2f4a24'],[20,20,'#587636']])rr(a-11,b-11,22,22,c,11)})});
   g.fillStyle='#fff';g.font='28px sans-serif';g.textAlign='center';g.textBaseline='middle';
@@ -1739,21 +1806,15 @@ if(car().a=='homing'&&me.orbs)drawOrbs();
   fpsN++;if(last-fpsT>=500){fpsText=Math.round(fpsN*1000/(last-fpsT))+' FPS';fpsN=0;fpsT=last}
   g.setTransform(RS,0,0,RS,0,0);box(4,500,58,16,'#0009');g.fillStyle='#4ade80';g.font='700 11px sans-serif';g.textAlign='left';g.textBaseline='middle';g.fillText(fpsText,9,508);g.textAlign='center';
 }
-let last=0,fdt=0,rawX=0,rawY=0,hudText='';
+let last=0,nextT=0,fresh={},rel={},FPS=120,fdt=0,rawX=0,rawY=0,hudText='';
 let puff=true,puffT=0; // จังหวะปล่อยควัน/หางไฟ 60 ครั้งต่อวินาทีทุกรีเฟรชเรต
 function puffTick(d){puffT+=d;puff=puffT>=1/60-1e-6;if(puff)puffT=Math.max(0,puffT-1/60)%(1/60)}
 function loop(t){
   requestAnimationFrame(loop);
+  const iv=1000/FPS;if(t<nextT-1.5)return;nextT=(t-nextT>iv?t:nextT)+iv; // จำกัดเฟรมเรต
   const dt=Math.max(0,Math.min(.05,(t-last)/1000||0));last=t;fdt=dt;
-  // เครื่องช้า: ถ้าต่ำกว่าราว 30 fps ต่อเนื่อง ลดความละเอียดภาพลงหนึ่งขั้น
-  if(state=='play'){
-    const top=LITE?1.5:2,res=v=>{RS=v;slow=fast=0;$('c').width=$('c').height=520*v};
-    if(dt>.022){slow+=dt;fast=Math.max(0,fast-dt*2)}else{slow=Math.max(0,slow-dt);fast+=dt}
-    if(!window.SHARP&&RS>1&&slow>1.5){hold=Math.min(30,hold*2);res(RS>1.5?1.5:1)} // ต่ำกว่า ~45 fps ต่อเนื่อง: ลดความละเอียด
-    else if(!window.SMOOTH&&RS<top&&fast>hold)res(RS<1.5?1.5:top); // กลับมาลื่น: คืนความคมชัด
-    
-  }
   const sub=Math.ceil(dt/.02);for(let i=0;i<sub&&state=='play';i++){puffTick(dt/sub);step(dt/sub)}
+  if(sub){for(const k in rel)held[k]=false;rel={};fresh={}} // แตะสั้นกว่า 1 เฟรมก็ยังนับ
   const cap=LITE?110:160;if(parts.length>cap){let n=parts.length-cap;parts=parts.filter(p=>p.t||!(n-->0))}
   if($('garage').hidden)draw();
   const h=(state=='menu'?[['สถิติสูงสุด',high]]:[['ด่าน',level+1],['คะแนน',score],['เลือด',me.hp+'/3'],['ชีวิต',lives],['ปืน','Lv.'+me.gun],['ศัตรู',left+foes.length]]).map(([n,v])=>`<span>${n}<b>${v}</b></span>`).join('');
@@ -1768,12 +1829,12 @@ function loop(t){
 }
 function pause(){state=state=='play'?'pause':state=='pause'?'play':state}
 const keys={ArrowUp:0,ArrowRight:1,ArrowDown:2,ArrowLeft:3,KeyW:0,KeyD:1,KeyS:2,KeyA:3,Space:4,Enter:4};
-addEventListener('keydown',e=>{if(e.target.tagName=='INPUT'||!$('garage').hidden||!$('settings').hidden)return;if((e.code=='KeyP'||e.code=='Escape')&&!e.repeat)pause();if(e.code in keys){e.preventDefault();held[keys[e.code]]=true}});
-addEventListener('keyup',e=>{if(e.code in keys)held[keys[e.code]]=false});
+addEventListener('keydown',e=>{if(e.target.tagName=='INPUT'||!$('garage').hidden||!$('settings').hidden)return;if((e.code=='KeyP'||e.code=='Escape')&&!e.repeat&&![...document.querySelectorAll('.sp,#arr')].some(o=>o.getClientRects().length))pause();if(e.code in keys){e.preventDefault();(held[keys[e.code]]=fresh[keys[e.code]]=true,delete rel[keys[e.code]])}});
+addEventListener('keyup',e=>{if(e.code in keys){const k=keys[e.code];if(k==4&&fresh[k])rel[k]=true;else held[k]=false}});
 addEventListener('blur',()=>held={});
 document.querySelectorAll('[data-k]').forEach(b=>{
-  b.onpointerdown=()=>held[b.dataset.k]=true;
-  b.onpointerup=b.onpointerleave=b.onpointercancel=()=>held[b.dataset.k]=false;
+  b.onpointerdown=()=>{const k=b.dataset.k;held[k]=fresh[k]=true;delete rel[k]};
+  b.onpointerup=b.onpointerleave=b.onpointercancel=()=>{const k=b.dataset.k;if(fresh[k])rel[k]=true;else held[k]=false};
 });
 let setResume=false;
 function closeSettings(){$('settings').hidden=true;if(setResume&&state=='pause')state='play';setResume=false}
@@ -1806,6 +1867,11 @@ const fingers=new Map(),lastFinger=()=>[...fingers.values()].pop();
 joy.onpointerdown=e=>{joy.setPointerCapture(e.pointerId);fingers.set(e.pointerId,e);steer(e)};
 joy.onpointermove=e=>{if(!fingers.has(e.pointerId))return;fingers.set(e.pointerId,e);if(lastFinger()===e)steer(e)};
 joy.onpointerup=joy.onpointercancel=joy.onlostpointercapture=e=>{if(!fingers.delete(e.pointerId))return;fingers.size?steer(lastFinger()):letGo()};
+const setHz=n=>{FPS=[30,60,120].includes(n)?n:120;nextT=0;try{localStorage.setItem('bc90hz',FPS)}catch(e){}
+  for(const b of $('hz').children){const on=+b.dataset.hz==FPS;b.style.background=on?'#6366f1':'';b.setAttribute('aria-pressed',on)}};
+for(const b of $('hz').children)b.onclick=()=>{b.blur();setHz(+b.dataset.hz)};
+{let v=120;try{v=+localStorage.getItem('bc90hz')||120}catch(e){}setHz(v)}
+addEventListener('touchstart',()=>{},{passive:true}); // ให้ iOS แสดงเอฟเฟกต์กดปุ่ม
 $('snd').onclick=e=>{sound=!sound;e.target.textContent='เสียง: '+(sound?'เปิด':'ปิด');e.target.blur()};
 if(typeof CanvasRenderingContext2D!='undefined'&&!CanvasRenderingContext2D.prototype.roundRect)CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h){this.rect(x,y,w,h)};
 addEventListener('contextmenu',e=>{if(e.target.tagName!='INPUT')e.preventDefault()});
@@ -2240,7 +2306,7 @@ const _tank=tank;tank=(t,...r)=>{
   g.save();g.translate(t.x+20,t.y+20);const R=40+Math.sin((last||0)/220)*4,q=g.createRadialGradient(0,0,12,0,0,R);q.addColorStop(0,'#7f1d1dcc');q.addColorStop(.6,'#3b076488');q.addColorStop(1,'#0000');g.fillStyle=q;g.beginPath();g.arc(0,0,R,0,7);g.fill();g.restore();
   darkly(()=>_tank(t,CARS[20].col,-1,null,20));
 };
-const _helis=drawHelis;drawHelis=()=>{_helis();for(const m of ms){g.save();g.translate(m.x,m.y);g.rotate(m.ang);rr(-9,-3,14,6,'#1f1626',2);rr(4,-3,6,6,'#dc2626',3);g.restore()}};
+const _helis=drawHelis;drawHelis=()=>{_helis();for(const m of ms)drawRocket('boss',m.x,m.y,m.ang)};
 window.kingShots=()=>ms;
 })();
 </script>
@@ -2482,7 +2548,7 @@ pane.style.cssText='position:fixed;inset:0;z-index:100;background:#000e;color:#f
 pane.innerHTML='<h3>สำรองเซฟ</h3><p>คัดลอกรหัสเก็บไว้ หรือวางรหัสเดิมแล้วกด “กู้คืน”</p><textarea rows="6" style="width:min(100%,420px);user-select:text;-webkit-user-select:text;font-size:16px"></textarea><p></p>'+['คัดลอกรหัส','กู้คืน','ปิด'].map(t=>`<button style="padding:10px 24px;font-size:16px;touch-action:manipulation">${t}</button>`).join('');
 document.body.append(pane);
 const area=pane.querySelector('textarea'),msg=pane.querySelectorAll('p')[1],[copy,load_,shut]=pane.querySelectorAll('button');
-const keys=()=>Object.keys(localStorage).filter(k=>k.startsWith('bc90'));
+const keys=()=>Object.keys(localStorage).filter(k=>k.startsWith('bc90')||k==='bc_sharp');
 btn(()=>'สำรอง / กู้คืนเซฟ',()=>{try{flush();area.value=btoa(unescape(encodeURIComponent(JSON.stringify(Object.fromEntries(keys().map(k=>[k,get(k)]))))));msg.textContent=''}catch(e){msg.textContent='เบราว์เซอร์นี้อ่านเซฟไม่ได้'}pane.style.display='flex'});
 for(const ev of ['keydown','keyup'])area.addEventListener(ev,e=>e.stopPropagation());
 copy.onclick=()=>{area.select();const ok=()=>msg.textContent='คัดลอกแล้ว';if(navigator.clipboard)navigator.clipboard.writeText(area.value).then(ok,()=>msg.textContent='กดค้างที่ข้อความเพื่อคัดลอก');else{document.execCommand('copy');ok()}};
@@ -2490,10 +2556,10 @@ shut.onclick=()=>pane.style.display='none';
 let sure=false;area.oninput=()=>{sure=false;load_.textContent='กู้คืน'};
 load_.onclick=()=>{
   let d;try{d=JSON.parse(decodeURIComponent(escape(atob(area.value.trim()))));
-    const e=Object.entries(d);if(!e.length||e.some(([k,v])=>!k.startsWith('bc90')||typeof v!=='string'))throw 0}
+    const e=Object.entries(d);if(!e.length||e.some(([k,v])=>!(k.startsWith('bc90')||k==='bc_sharp')||typeof v!=='string'))throw 0}
   catch(e){msg.textContent='รหัสไม่ถูกต้อง เซฟเดิมยังอยู่';return}
   if(!sure){sure=true;load_.textContent='ยืนยันเขียนทับ';return}
-  try{const old=keys();for(const k in d)localStorage.setItem(k,d[k]);for(const k of old)if(!(k in d))localStorage.removeItem(k);
+  try{const old=keys();for(const k in d)localStorage.setItem(k,d[k]);for(const k of old)if(!(k in d)&&k!=='bc_sharp')localStorage.removeItem(k);
     Storage.prototype.setItem=()=>{};location.reload()}catch(e){msg.textContent='กู้คืนไม่สำเร็จ'}
 };
 
@@ -2771,11 +2837,11 @@ function stormDraw(){
 <script>
 /* โหมดลื่น: เปลี่ยนเป็น false ถ้าอยากได้ภาพคมแบบเดิม */
 window.SMOOTH=false;
-if(SMOOTH){
-  RS=1.25;$('c').width=$('c').height=650;
-  Object.defineProperty(g,'shadowBlur',{configurable:true,get:()=>0,set(){}});
-  const B=boom;boom=(x,y,c,n)=>B(x,y,c,Math.min(n,10));
-  const F=fx;fx=()=>{parts=parts.filter(p=>!p.smoke);if(parts.length>80)parts=parts.filter((p,i)=>p.t||i>=parts.length-80);F()};
+{ // เช็กค่า SMOOTH ตอนทำงานจริง เพื่อให้ปุ่มสลับมีผลทันที
+  if(!LITE){const d=Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype,'shadowBlur'),c=g;
+    Object.defineProperty(c,'shadowBlur',{configurable:true,get(){return d.get.call(c)},set(v){d.set.call(c,window.SMOOTH?0:v)}})}
+  const B=boom;boom=(x,y,c,n)=>B(x,y,c,window.SMOOTH?Math.min(n,10):n);
+  const F=fx;fx=()=>{if(window.SMOOTH){parts=parts.filter(p=>!p.smoke||p.t);if(parts.length>80)parts=parts.filter((p,i)=>p.t||i>=parts.length-80)}F()};
 }
 </script>
 <script>
@@ -2791,9 +2857,31 @@ window.SHARP=true;RS=2;$('c').width=$('c').height=1040;$('c').style.filter='satu
     b.textContent=sharp?'🖼 ภาพ: คมชัด':'⚡ ภาพ: ลื่น';
     try{localStorage.setItem('bc_sharp',sharp?'1':'0')}catch(e){}
   };
-  let v=true;try{v=localStorage.getItem('bc_sharp')!=='0'}catch(e){}
+  let v=!LITE;try{const k=localStorage.getItem('bc_sharp');if(k!==null)v=k!=='0'}catch(e){}
   b.onclick=()=>set(!window.SHARP);const x=[...box.querySelectorAll('button')].find(e=>e.textContent.trim()=='ปิด');x?x.before(b):(box.firstElementChild||box).append(b);set(v);
 })();
 </script>
+<script>
+/* จัดหมวดหมู่หน้าตั้งค่า: ย้ายปุ่มเดิมไปเรียงใต้หัวข้อ (ไม่เปลี่ยนการทำงาน) */
+{const box=document.getElementById('settings').firstElementChild,all=[...box.children],end=document.getElementById('setx');
+const byId=id=>all.find(e=>e.id==id),byText=t=>all.find(e=>e.tagName=='BUTTON'&&e.textContent.includes(t));
+const groups=[
+ ['การแสดงผล',[byId('full'),byId('hz'),byId('sharpbtn'),byText('แผนที่ย่อ')]],
+ ['เสียง',[byId('snd'),byText('เพลง'),byText('เอฟเฟกต์')]],
+ ['การเล่น',[byText('ความยาก'),byText('จัดตำแหน่ง'),byText('วิธีเล่น'),all.find(e=>e.tagName=='P')]],
+ ['ข้อมูลเกม',[byText('สำรอง'),byId('reset')]]];
+const used=new Set([end,all[0],...groups.flatMap(g=>g[1])]);
+groups.push(['อื่นๆ',all.filter(e=>!used.has(e))]);
+for(const [name,items] of groups){const list=items.filter(Boolean);if(!list.length)continue;
+ const h=document.createElement('h3');h.textContent=name;
+ h.style.cssText='margin:10px 0 0;padding-bottom:4px;border-bottom:1px solid #c9a23a66;color:#e8c766;font-size:15px;text-align:left';
+ box.insertBefore(h,end);for(const e of list)box.insertBefore(e,end)}}
+</script>
+<style>
+/* ให้หน้าตั้งค่าเลื่อนด้วยนิ้วได้ โดยเฉพาะ Safari บน iPhone/iPad */
+html body:has(#settings:not([hidden])){touch-action:pan-y}
+#settings:not([hidden]){display:flex;overflow-y:scroll!important;-webkit-overflow-scrolling:touch;align-items:flex-start!important}
+#settings>div{margin:auto;flex-shrink:0}
+</style>
 </body>
 </html>
