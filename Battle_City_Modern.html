@@ -992,7 +992,7 @@ const CARS=[
 ['กาลเวลา','#2dd4bf',190,180,.28,0,0,1,'freeze','หยุดศัตรู 6 วิ ต้นด่าน'],
 ['จักรพรรดิ','#e879f9',300,200,.2,2,2,2,'pierce','กระสุนทะลุ เกราะหนา']
 ].map(([name,col,price,sp,cd,ar,pw,n,a,info])=>({name,col,price,sp,cd,ar,pw,n,a,info}));
-try{const s=JSON.parse(localStorage.getItem('bc90garage'));if(s){({coins,own,sel}=s);if(!Number.isFinite(coins))coins=0;if(!Array.isArray(own))own=[0];sel=Number.isInteger(sel)&&sel>=0&&sel<=20?sel:0;if(Array.isArray(s.up))up=s.up}}catch(e){}
+try{const s=JSON.parse(localStorage.getItem('bc90garage'));if(s){({coins,own,sel}=s);if(!Number.isFinite(coins))coins=0;if(!Array.isArray(own))own=[0];sel=Number.isInteger(sel)&&sel>=0&&sel<=21?sel:0;if(Array.isArray(s.up))up=s.up}}catch(e){}
 try{if(localStorage.getItem('bc90end'))coins=Infinity}catch(e){}
 // ค่าอัปเกรดแยกตามรถแต่ละคัน (เซฟเก่าที่มีชุดเดียว ย้ายให้รถคันแรก)
 let ups=null;try{ups=JSON.parse(localStorage.getItem('bc90ups'))}catch(e){}
@@ -1003,7 +1003,7 @@ let kept=[...up];
 let gups={}; // ค่าอัปเกรดชั่วคราวในโหมดโกง แยกรายคัน ไม่บันทึก
 function pick(i){(god?gups:ups)[sel]=[...up];sel=i;up=god&&gups[i]?[...gups[i]]:upsOf(i);skins.on=skins.by[i]??-1}
 const car=()=>CARS[sel];
-const has=a=>car().a==a||car().a=='homing'||!!(me&&me.buff&&me.buff[a]>0);
+const has=a=>car().a==a||car().a=='homing'||!!car().abs?.includes(a)||!!(me&&me.buff&&me.buff[a]>0);
 ITEMS.push('🪙','💰','⚡','🔥','💪','🎯','🚤','👻','🔨','🏰','🧱','🐌','🧲','🍀','🔱','💥','🌵','⛏️','⚔️','🚫');
 const NAMES=['ปืนอัป','โล่','ระเบิด','หยุดเวลา','1UP','+3 เหรียญ','+10 เหรียญ','วิ่งเร็ว','ยิงรัว','พลังยิง','มิสไซล์','วิ่งบนน้ำ','ทะลุอิฐ','ทำลายเหล็ก','ฐานเหล็ก','ซ่อมฐาน','ศัตรูช้า','แม่เหล็ก','โชคดี','กระสุนทะลุ','กระสุนระเบิด','แห้งน้ำ','ทุบอิฐหมด','ฟันศัตรูทุกคัน','หยุดการเกิด'];
 function extra(k){
@@ -1038,9 +1038,14 @@ function makeFoe(){
   return{tag,hp:h,max:h,sp:sp+tier*8,pts,col,rate,n,bv,ab,t:0,sh:false,x:[0,24*T,W-T][left%3],y:0,d:2,cd:1,bonus:left%4==0};
 }
 CARS.push({name:'⚔️ ราชันมังกรสวรรค์ — ตำนาน',col:'#2e2456',price:0,sp:240,cd:.14,ar:3,pw:3,n:4,a:'homing',info:'รวมความสามารถของรถทุกคัน · แท่นมิสไซล์คู่ · โล่พลังงาน 5–9 ชั้นฟื้นเอง'});
-if(sel>19){sel=0;up=upsOf(0);kept=[...up]}
+CARS.push({name:'🛡️ นภาดำ Next-Gen',col:'#4f5661',price:350,sp:185,cd:.22,ar:2,pw:2,n:1,a:'',mbt:true,abs:['pierce','shield'],info:'2 ความสามารถ: กระสุนทะลุรถถัง · โล่ APS 3 วิ ทุก 15 วิ'});
+if(sel==20){sel=0;up=upsOf(0);kept=[...up]}
 const legendIcon={};
 function icon(c){
+  if(c.mbt){ // รูปในร้านใช้ตัววาดเดียวกับในเกม
+    if(!c.url){const cv=document.createElement('canvas'),old=g;cv.width=cv.height=168;g=cv.getContext('2d');g.setTransform(2.6,0,0,2.6,0,0);tank({x:12,y:12,d:0},c.col,-1,null,CARS.indexOf(c));g=old;c.url=cv.toDataURL()}
+    return `<img src="${c.url}" width="84" height="84" alt=""><br>`;
+  }
   if(c.a=='homing'){ // รูปในร้านใช้ตัววาดเดียวกับในเกม
     if(!legendIcon.url){const cv=document.createElement('canvas'),old=g;cv.width=cv.height=168;g=cv.getContext('2d');g.setTransform(2.7,0,0,2.7,0,0);tank({x:11,y:13,d:0},c.col,-1,null,CARS.indexOf(c));g=old;legendIcon.url=cv.toDataURL()}
     return `<img src="${legendIcon.url}" width="84" height="84" alt=""><br>`;
@@ -1167,7 +1172,7 @@ function previews(){
   g=main;
 }
 function garage(){
-  const have=i=>god||own.includes(i),cars=CARS.map((c,i)=>[c,i]).slice(0,god?21:20);
+  const have=i=>god||own.includes(i),cars=CARS.map((c,i)=>[c,i]).filter(([c,i])=>god||i!=20);
   let h=`<h2>🪙 ${coins} เหรียญ</h2><p>`+[['shop','🛒 ร้านค้า'],['garage','🔧 อู่รถ'],['store','📦 โกดัง']].map(([t,n])=>`<button data-t="${t}" class="${t==tab?'on':''}">${n}</button>`).join(' ')+' <button data-x>ปิด</button></p>';
   if(tab=='garage'&&god)h+=creator();
   if(tab=='shop'){
@@ -1486,6 +1491,103 @@ function legendBody(t,c,k,A,F){
   if(A>3){g.rotate(-T*.6);put60(art('lorbit',()=>paintOrbit(P)))}
   g.restore();
 }
+// ===== ตัวถัง Next-Gen MBT (ใช้ art/put60/poly8/skinOn/rr ของเกม) =====
+const mbtBody=(()=>{
+const fill=(c,x,y,r)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,7);g.fill()};
+const line=(pts,c,w)=>{g.strokeStyle=c;g.lineWidth=w;g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke()};
+const plate=(p,c,k)=>{poly8(p,c,.9);skinOn(p,k)};
+function hull(c,k){
+  plate([[-8.8,-19],[8.8,-19],[13,-14.2],[13.2,13.8],[10.2,17.8],[-10.2,17.8],[-13.2,13.8],[-13,-14.2]],c,k);
+  poly8([[-7.8,-18.8],[7.8,-18.8],[10.6,-9.8],[-10.6,-9.8]],'#ffffff24',.4);
+  poly8([[-5.8,-17.4],[5.8,-17.4],[7.6,-11.5],[-7.6,-11.5]],'#00000022',0);
+  poly8([[-5.4,-10.4],[5.4,-10.4],[4.2,-8.5],[-4.2,-8.5]],'#0f172a',.5);
+  for(const s of [-1,1]){rr(s*10.6-1.9,-18.4,3.8,1.4,'#0b1018',.4);rr(s*10.6-1.4,-18.1,2.8,.7,'#dbeafe',.25)}
+  poly8([[-9.2,10.8],[9.2,10.8],[7.8,17.2],[-7.8,17.2]],'#00000038',.6);
+  for(let y=12.2;y<=16;y+=1.25)line([[-7.2,y],[7.2,y]],'#0b101888',.65);
+  for(const x of [-8.6,5.8])rr(x,16.9,2.8,1.8,'#2b313a',.5);
+  for(const s of [-1,1])line([[s*10.6,-15.5],[s*11.4,-10],[s*11.4,13]],'#ffffff45',.6);
+}
+function armor(c,k,A){
+  for(const s of [-1,1]){
+    const m=p=>p.map(([x,y])=>[s*x,y]);
+    plate(m([[11.4,-14.8],[15.4,-16.8],[17.4,-13.6],[17.4,13.2],[15,16.2],[11.4,14]]),c,k);
+    poly8(m([[11.4,-14.8],[14,-15.8],[14,14.8],[11.4,14]]),'#ffffff22',0);
+    poly8(m([[14.6,-15.2],[17.4,-13.6],[17.4,13.2],[14.6,14.8]]),'#00000028',0);
+    for(const y of [-11.5,-7.2,-2.9,1.4,5.7,10])line([[s*12.2,y],[s*17.2,y+.4]],'#0b1018cc',.65);
+    if(A>1){
+      for(const q of [[[15.8,-16.6],[19.4,-14.2],[19.4,-2.5],[16.2,-1.5]],[[16.2,.5],[19.4,1.5],[19.4,12.4],[15.8,15.2]]]){plate(m(q),c,k);poly8(m(q),'#0000001c',.8)}
+      for(const y of [-12,-4.5,3.8,11.2]){fill('#0b101899',s*17.7,y,.55);fill('#ffffff66',s*17.7-.14,y-.14,.22)}
+    }
+    if(A>2){
+      for(const y of [-8.8,-4.2,2.2,6.8]){rr(s*18.2-1.2,y,2.4,2.8,'#0b1018',.4);rr(s*18.2-.8,y+.4,1.6,2,'#7c8798',.25)}
+      plate(m([[8.6,-21.2],[13.2,-20.2],[14.2,-16.8],[9.4,-17.6]]),c,k);
+      rr(s*19.1-.5,-1.2,1,2.4,'#38bdf8',.3);
+    }
+  }
+}
+function turret(c,k,A){
+  plate([[-4.2,-11.4],[4.2,-11.4],[10.8,-3],[10.6,6.8],[7.8,12.6],[-7.8,12.6],[-10.6,6.8],[-10.8,-3]],c,k);
+  poly8([[-2.8,-7.8],[2.8,-7.8],[7.4,-1.4],[7.2,5.8],[5.4,10.6],[-5.4,10.6],[-7.2,5.8],[-7.4,-1.4]],'#ffffff20',.55);
+  for(const s of [-1,1]){
+    for(const q of [[[s*2.8,-7.8],[s*4.2,-11.4]],[[s*7.4,-1.4],[s*10.8,-3]],[[s*5.4,10.6],[s*7.8,12.6]]])line(q,'#ffffff40',.65);
+    g.save();g.translate(s*8.4,-2.5);g.rotate(s*.48);rr(-.7,-2.2,1.4,4.4,'#0f172a',.35);g.restore();
+    g.save();g.translate(s*7.8,8.6);g.rotate(s*-.42);
+    for(let r=0;r<2;r++)for(let q=0;q<3;q++){fill('#0b1018',s*(r*1.4-.7),(q-1)*1.7,.72);fill('#475569',s*(r*1.4-.7),(q-1)*1.7,.34)}
+    g.restore();
+  }
+  if(A>1)for(const [x,y,a] of [[-7.2,-5.8,-.7],[7.2,-5.8,.7],[-6.8,10.5,.6],[6.8,10.5,-.6]]){g.save();g.translate(x,y);g.rotate(a);rr(-2.1,-1,4.2,2,'#0b1018',.5);rr(-1.6,-.6,3.2,1.2,'#7b8594',.35);g.restore()}
+  if(A>2){
+    rr(-5.6,10.8,11.2,2.8,'#0b1018',.7);rr(-4.9,11.2,9.8,1.9,'#64748b',.45);
+    for(const s of [-1,1]){rr(s*9.8-1,.6,2,4.8,'#0b1018',.5);rr(s*9.8-.6,1,1.2,4,'#94a3b8',.3)}
+  }
+  fill('#0b1018',-6,9.8,1.05);fill('#94a3b8',-6,9.8,.4);
+  fill('#0b1018',.8,-4.4,2.5);fill('#1e293b',.8,-4.4,2);fill('#334155',.8,-4.4,1.5);fill('#bae6fd',.3,-5,.6);
+  rr(-2.6,1,5.2,4.8,'#0b1018',1.1);rr(-2,1.5,4,3.8,'#252b34',.8);
+  rr(-.7,-3.2,1.4,5.6,'#0b1018',.4);rr(-.4,-3,.8,5,'#475569',.25);rr(-2.9,1.8,1.3,2.8,'#3f4752',.35);
+  fill(A>0?'#38bdf8':'#94a3b8',1.3,2.6,.75);
+}
+function barrel(F){
+  const o='#ff9a1f';
+  poly8([[-4.3,-8.5],[4.3,-8.5],[2.3,-24.8],[-2.3,-24.8]],'#3e444e',.9);
+  poly8([[-1.5,-8.7],[1.5,-8.7],[.85,-24.5],[-.85,-24.5]],'#ffffff28',0);
+  for(let r=0;r<2;r++)for(let q=0;q<3;q++)fill('#1b2028',r?1.1:-1.1,-11.4-q*1.9,.56);
+  rr(-1.8,-28,3.6,3.6,'#0b1018',.6);rr(-1.25,-27.7,2.5,3.1,'#262b33',.4);rr(-.5,-28.4,1,1,'#94a3b8',.2);
+  if(F>0){
+    poly8([[-4.7,-8.2],[4.7,-8.2],[4.3,-10.8],[-4.3,-10.8]],'#262c35',.7);
+    for(const s of [-1,1])rr(s*3.1-.85,-10.1,1.7,1.7,o,.35);
+    rr(-2.1,-26.8,4.2,1.6,'#64748b',.4);
+  }
+  if(F>1){
+    poly8([[-3.3,-15.6],[3.3,-15.6],[3,-17.6],[-3,-17.6]],'#1e242c',.65);
+    for(const y of [-18.8,-20.8,-22.6])for(const s of [-1,1])rr(s*2.15-.45,y,.9,1.2,o,.25);
+  }
+  if(F>2){
+    poly8([[-3.6,-15.2],[3.6,-15.2],[3.2,-17.8],[-3.2,-17.8]],o,.7);rr(-.65,-24,1.3,12.2,'#ffd27a',.4);
+    g.shadowColor='#ff6a00';g.shadowBlur=14;rr(-2.5,-29.2,5,2.1,o,.6);rr(-1,-27.2,2,2.8,'#fff3c4',.4);g.shadowBlur=0;
+  }
+}
+function ring(){
+  const arc=(r,a,b,w,col)=>{g.strokeStyle=col;g.lineWidth=w;g.beginPath();g.arc(0,0,r,a,b);g.stroke()};
+  g.shadowColor='#22d3ee';g.shadowBlur=12;g.lineCap='round';
+  arc(25.5,0,7,1,'#5ee7ff');
+  for(const a of [0,Math.PI]){arc(26.8,a-.75,a+.75,2,'#67e8f9');arc(23.8,a-.45,a+.45,.7,'#67e8f9aa')}
+  g.shadowBlur=0;arc(25.5,0,7,.35,'#e0fbff');
+}
+function track(off){
+  const n=((off|0)%5+5)%5;
+  put60(art('ng_track'+n,()=>{for(const x of [-17.2,9.8]){rr(x,-18.5,7.4,36.2,'#0f131a',2);for(let y=-17.8+n;y<16;y+=5){rr(x+.6,y,6.2,3.4,'#363d48',.8);rr(x+1.2,y+.4,5,.9,'#5e6878',.35)}}}));
+}
+return (t,c,k,A,F,dual)=>{
+  A=Math.max(0,Math.min(4,A|0));F=Math.max(0,Math.min(3,F|0));
+  g.rotate(t.a);track(((t.tr||0)*5/7)%5);
+  const key=c+'|'+k;
+  put60(art('ng_h'+key,()=>hull(c,k)));
+  if(A)put60(art('ng_a'+key+'|'+A,()=>armor(c,k,A)));
+  put60(art('ng_t'+key+'|'+A,()=>turret(c,k,A)));
+  for(const x of dual?[-5.5,5.5]:[0]){g.save();g.translate(x,0);if(dual)g.scale(.76,1);put60(art('ng_b'+F,()=>barrel(F)));g.restore()}
+  if(A>3){g.save();g.rotate(-t.a);g.globalAlpha*=.85+.15*Math.sin((last||0)/250);g.drawImage(art('ng_ring',ring),-36,-36,72,72);g.restore()}
+};
+})();
 function tank(t,c,k=-1,u,m){
   const legend=CARS[m]?.a=='homing',dual=t.ab=='twin'||CARS[m]?.a=='twin'; // คันที่ยิงออกสองแนว
   const A=u?u[2]:0,F=u?u[3]:0;
@@ -1496,7 +1598,7 @@ function tank(t,c,k=-1,u,m){
   t.mw=legend?7.8:dual?5.85:7.8; // ความกว้างปากปืน (หน่วยในเกม)
   g.save();g.translate(t.x+20+t.ox,t.y+20+t.oy);
   g.fillStyle='#0007';g.beginPath();g.ellipse(4,6,21,20,0,0,7);g.fill();
-  if(legend)legendBody(t,c,k,A,F);else basicBody(t,c,k,A,F,dual);
+  if(legend)legendBody(t,c,k,A,F);else if(CARS[m]?.mbt)mbtBody(t,c,k,A,F,dual);else basicBody(t,c,k,A,F,dual);
   g.restore();
 }
 // แสงเคลือบกระสุนแรงสุด: วาดภาพไว้ครั้งเดียว ไม่ใช้ shadowBlur ทุกเฟรม
@@ -1519,7 +1621,7 @@ function ammoArt(id){
     circle(32,32,r+14,grad(c.createRadialGradient(32,32,0,32,32,r+14),[[0,hi+'f2'],[.45,mid+'73'],[1,rim+'00']]));
     circle(32,32,r,grad(c.createRadialGradient(32-r*.24,32-r*.36,0,32,32,r*1.2),[[0,'#fff'],[.32,hi],[.72,mid],[1,rim]]),'#0d111a',1.2);
     circle(32,32,r*.48,'#fff')};
-  if(id=='foe')orb('#fdba74','#f97316','#9a3412',15);
+  if(id=='foe'||id=='foeDim'){orb('#fdba74','#f97316','#9a3412',15);c.globalAlpha=id=='foe'?1:.5;c.strokeStyle='#ff1f3d';c.lineWidth=5.5;c.beginPath();c.arc(32,32,23.5,0,7);c.stroke()}
   else if(id=='heli')orb('#fda4af','#e11d48','#881337',14);
   else if(id=='truck')orb('#fef08a','#eab308','#854d0e',10);
   else if(id=='mortar'){
@@ -1543,7 +1645,8 @@ function drawAmmo(id,x,y,k,ang=0,cx=32,cy=32){
 // กระสุนกว้างเท่าปากปืนของคันที่ยิง
 function drawShell(s){
   const o=s.p2?window.P:s.o,w=o?.mw??(o?.ab=='twin'?5.85:7.8),[core,glow]=bulletLook(s);
-  if(s.o!==me){g.shadowBlur=0;drawAmmo('foe',s.x,s.y,w/2/15);return}
+  if(s.o!==me){g.shadowBlur=0;// มีวงแดงกะพริบเบาๆ บอกว่าเป็นกระสุนศัตรู (ภาพอย่างเดียว ไม่เปลี่ยนระยะชน)
+    drawAmmo(Math.sin((last||0)/90)>0?'foe':'foeDim',s.x,s.y,w/2/15);return}
   if(core=='#c026ff'){g.shadowBlur=0;powerAura(s.x,s.y,w);blackHole(s.x,s.y,w);return}
   g.shadowColor=glow;g.shadowBlur=w;rr(s.x-w/2,s.y-w/2,w,w,core,w/2);rr(s.x-w/5,s.y-w/5,w/2.5,w/2.5,'#fff',w/5);
 }
@@ -2373,6 +2476,7 @@ window.kingShots=()=>ms;
 #arr{position:fixed;inset:0;z-index:20;touch-action:none;background:#0006}
 #arr div{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);width:min(86vw,320px);padding:12px;background:#2b2e1ef2;border:2px solid #b9862c;border-radius:6px;text-align:center;color:#eae4c8}
 #arr p{margin:0 0 8px}
+#menu button,#pad button:not(#f){position:relative;z-index:6}
 #arr label{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:14px}
 #arr label span{width:6.5em;text-align:left}#arr input{flex:1;min-width:0;height:32px;accent-color:#ffb02e;touch-action:none}#arr output{width:3.2em;text-align:right}
 #arr button{margin:3px;touch-action:manipulation;font-size:15px;background:#4a4d32}
@@ -2389,7 +2493,7 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(cfg))}catch(e){}};
 function apply(){
   for(const id in els){
     const el=els[id],c=(cfg[side()]||{})[id],st=el.style;
-    st.transform=st.transformOrigin=st.zIndex=st.position='';st.opacity=cfg.a||'';
+    st.transition='none';st.transform=st.transformOrigin=st.zIndex=st.position='';st.opacity=cfg.a||'';
     if(!c)continue;
     st.transform='none';st.transformOrigin='center';st.position='relative';st.zIndex=5;
     const r=el.getBoundingClientRect();if(!r.width)continue;
@@ -2397,6 +2501,19 @@ function apply(){
     const x=Math.max(hw,Math.min(innerWidth-hw,c.x*innerWidth)),y=Math.max(hh,Math.min(innerHeight-hh,c.y*innerHeight));
     st.transform=`translate(${x-r.left-r.width/2}px,${y-r.top-r.height/2}px) scale(${c.s})`;
   }
+  for(const id in els){els[id].getBoundingClientRect();els[id].style.transition=''}
+}
+// ย้ายแผงตั้งค่าไปจุดที่บังจอยและปุ่มยิงน้อยที่สุด
+function dodge(){
+  const box=document.querySelector('#arr div');if(!box)return;
+  const w=box.offsetWidth,h=box.offsetHeight,mx=w/2+8,my=h/2+8;
+  let best,low=Infinity;
+  for(const [x,y] of [[innerWidth/2,innerHeight*.45],[innerWidth/2,my],[innerWidth/2,innerHeight-my],[mx,innerHeight/2],[innerWidth-mx,innerHeight/2],[mx,my],[innerWidth-mx,my]]){
+    let a=0;
+    for(const id in els){const r=els[id].getBoundingClientRect();a+=Math.max(0,Math.min(r.right,x+w/2)-Math.max(r.left,x-w/2))*Math.max(0,Math.min(r.bottom,y+h/2)-Math.max(r.top,y-h/2))}
+    if(a<low){low=a;best=[x,y]}
+  }
+  box.style.left=best[0]+'px';box.style.top=best[1]+'px';
 }
 function entry(id){
   const all=cfg[side()]||(cfg[side()]={});
@@ -2410,9 +2527,9 @@ function edit(){
   o.innerHTML='<div><p>ลากจอยหรือปุ่มยิงไปวางตรงที่ต้องการ</p><label><span>ขนาดจอย</span><input type="range" data-r="joy" min="70" max="170" step="5"><output></output></label><label><span>ขนาดปุ่มยิง</span><input type="range" data-r="f" min="70" max="170" step="5"><output></output></label><label><span>ความชัดของปุ่ม</span><input type="range" data-r="a" min="30" max="100" step="5"><output></output></label><button data-reset>ค่าเริ่มต้น</button><button data-ok>บันทึก</button></div>';
   document.body.append(o);document.body.classList.add('arr');apply();
   const sync=()=>o.querySelectorAll('input').forEach(i=>{const k=i.dataset.r;i.value=k=='a'?Math.round((cfg.a||1)*100):sizeOf(k);i.nextElementSibling.textContent=i.value+'%'});
-  sync();
+  sync();dodge();
   o.oninput=e=>{const i=e.target,k=i.dataset.r;if(k=='a')cfg.a=i.value/100;else entry(k).s=i.value/100;i.nextElementSibling.textContent=i.value+'%';apply()};
-  o.onchange=save;
+  o.onchange=()=>{save();dodge()};
   let drag=null;
   o.onpointerdown=e=>{
     if(e.target!==o||drag)return;
@@ -2431,11 +2548,11 @@ function edit(){
   o.onpointerup=o.onpointercancel=e=>{
     if(!drag||e.pointerId!==drag.p)return;
     const r=els[drag.id].getBoundingClientRect(),c=entry(drag.id);
-    c.x=(r.left+r.width/2)/innerWidth;c.y=(r.top+r.height/2)/innerHeight;drag=null;save();
+    c.x=(r.left+r.width/2)/innerWidth;c.y=(r.top+r.height/2)/innerHeight;drag=null;save();dodge();
   };
   o.onclick=e=>{
     const b=e.target.closest('button');if(!b)return;
-    if('reset' in b.dataset){delete cfg[side()];delete cfg.a;save();apply();sync()}
+    if('reset' in b.dataset){delete cfg[side()];delete cfg.a;save();apply();sync();dodge()}
     else{save();o.remove();document.body.classList.remove('arr')}
   };
 }
@@ -2446,7 +2563,7 @@ function button(before,close){
 }
 button(document.getElementById('setx'),closeSettings);
 button(document.getElementById('again'));
-addEventListener('resize',()=>setTimeout(apply,150));
+addEventListener('resize',()=>setTimeout(()=>{apply();dodge()},150));
 setTimeout(apply,200);
 })();
 </script>
